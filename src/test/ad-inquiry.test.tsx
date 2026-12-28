@@ -92,16 +92,22 @@ describe('배너 광고 슬롯 · 광고 문의 모달', () => {
     expect(screen.queryByRole('region', { name: '배너 광고 문의' })).toBeNull();
     expect(document.querySelector('.map-stage .ad-banner-slot')).toBeNull();
 
-    // 게시판: 공지사항과 변동 공지 사이에 노출
+    // PC방지도 > 신규 인허가 세그먼트에도 배너를 두지 않는다
+    fireEvent.click(screen.getByRole('tab', { name: /신규 인허가/ }));
+    await screen.findByRole('region', { name: '변동 공지' });
+    expect(screen.queryByRole('region', { name: '배너 광고 문의' })).toBeNull();
+
+    // 게시판: 공지사항과 게시판 글 사이에 노출 — 변동 공지 패널은 PC방지도 > 신규 인허가로 이동
     fireEvent.click(navButton(/^게시판/));
     await screen.findByText('요즘 인천지역 매물이 쏟아지는 이유가 뭘까요?');
     const boardBanner = screen.getByRole('region', { name: '배너 광고 문의' });
     expect(boardBanner.textContent).toContain('PC방 인테리어·중고장비·프랜차이즈 배너 광고 문의');
     expect(boardBanner.textContent).toContain('하단 배너 오픈 특가 월 7만원');
     const notice = document.querySelector('.notice-board') as HTMLElement;
-    const changes = document.querySelector('.changes-panel') as HTMLElement;
+    const posts = document.querySelector('.board-section') as HTMLElement;
     expect(notice.compareDocumentPosition(boardBanner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(boardBanner.compareDocumentPosition(changes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(boardBanner.compareDocumentPosition(posts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('.changes-panel')).toBeNull();
 
     // 구인구직: 하단 배너 문구 + 모달의 희망 위치 기본값이 하단 배너
     fireEvent.click(navButton(/^구인구직/));

@@ -281,7 +281,7 @@ describe('이용권 탭 · 데모 컨트롤', () => {
     expect(text('.status-card')).toContain('12개월권');
 
     // 지도 탭: 타이머 없이 열람, 상단 배지 '구독 중'
-    fireEvent.click(navButton(/^지도$/));
+    fireEvent.click(navButton(/^PC방지도$/));
     await waitFor(() => expect(document.querySelector('.filter-summary')).not.toBeNull());
     expect(document.querySelector('.trial-bar')).toBeNull();
     expect(text('.topbar')).toContain('구독 중');
@@ -290,7 +290,7 @@ describe('이용권 탭 · 데모 컨트롤', () => {
     fireEvent.click(navButton(/^내정보/));
     fireEvent.click(screen.getByRole('button', { name: '비회원' }));
     await waitFor(() => expect(text('.acct-status')).toContain('비회원'));
-    fireEvent.click(navButton(/^지도$/));
+    fireEvent.click(navButton(/^PC방지도$/));
     await waitFor(() => expect(document.querySelector('.locked-overlay')).not.toBeNull());
     expect(document.querySelector('.filter-panel')).toBeNull();
 
@@ -299,7 +299,7 @@ describe('이용권 탭 · 데모 컨트롤', () => {
     fireEvent.click(screen.getByRole('button', { name: '10초 남기기' }));
     await waitFor(() => expect(text('.acct-status')).toContain('무료 체험'));
     expect(text('.acct-status')).toMatch(/00:(09|10)/);
-    fireEvent.click(navButton(/^지도$/));
+    fireEvent.click(navButton(/^PC방지도$/));
     await waitFor(() => expect(document.querySelector('.filter-summary')).not.toBeNull());
     expect(text('.trial-bar')).toMatch(/무료 체험 00:(09|10) 남음/);
     expect(document.querySelector('.trial-bar.is-urgent')).not.toBeNull();

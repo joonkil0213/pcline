@@ -10,7 +10,7 @@ interface NavItem {
 }
 
 const ITEMS: NavItem[] = [
-  { key: 'map', label: '지도', icon: <MapIcon size={22} /> },
+  { key: 'map', label: 'PC방지도', icon: <MapIcon size={22} /> },
   { key: 'market', label: '매매', icon: <StoreIcon size={22} /> },
   { key: 'jobs', label: '구인구직', icon: <BriefcaseIcon size={22} /> },
   { key: 'board', label: '게시판', icon: <ChatIcon size={22} /> },

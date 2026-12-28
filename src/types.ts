@@ -7,8 +7,8 @@ export type CategoryFilter = 'all' | Category;
 
 export type TabKey = 'map' | 'market' | 'jobs' | 'board' | 'messages' | 'account';
 
-/** 지도 탭 안의 `지도 / 목록` 세그먼트 전환 */
-export type MapSubView = 'map' | 'list';
+/** PC방지도 탭 안의 `지도 / 목록 / 신규 인허가` 세그먼트 전환 */
+export type MapSubView = 'map' | 'list' | 'permits';
 
 /** 내정보 탭의 기본 화면과 하위 화면 */
 export type AccountView = 'home' | 'plan' | 'points' | 'referral' | 'favorites';

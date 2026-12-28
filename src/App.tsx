@@ -300,14 +300,8 @@ export default function App() {
   const planNotice = planNoticeId ? PLANS.find((p) => p.id === planNoticeId) ?? null : null;
   const dataUpdatedAt = regions?.meta.data_updated_at ? regions.meta.data_updated_at.slice(0, 10) : '2026-12-27';
   const navBadges: Partial<Record<TabKey, number>> = {
-    board: canView ? changes?.total ?? 0 : 0,
     account: favoritesCount + listingFavorites.length,
   };
-  const changesShortcutLabel = canView
-    ? changes
-      ? `신규 ${formatNumber(changes.counts.new)}건`
-      : '불러오는 중'
-    : '구독자 전용';
 
   const commitAccess = useCallback((next: AccessRecord, message?: string) => {
     saveAccessRecord(next);
@@ -420,10 +414,6 @@ export default function App() {
     setExpiredOpen(false);
     setAuthTab('login');
     setSignupOpen(true);
-  }, []);
-
-  const handleOpenChanges = useCallback(() => {
-    setTab('board');
   }, []);
 
   // ── 매장 상세 / 찜 / 메모 ─────────────────────────────────────────
@@ -906,9 +896,11 @@ export default function App() {
               spotlight={spotlight}
               onClearSpotlight={() => setSpotlight(null)}
               onGoMap={handleGoMap}
-              changesShortcutLabel={changesShortcutLabel}
-              changesLocked={!canView}
-              onOpenChanges={handleOpenChanges}
+              changes={canView ? changes : null}
+              changesSummary={changesSummary}
+              changesError={canView ? changesError : null}
+              onRetryChanges={handleRetryChanges}
+              onShowChangeOnMap={handleShowChangeOnMap}
             />
           ) : null}
 
@@ -940,15 +932,11 @@ export default function App() {
               status={status}
               canView={canView}
               posts={allPosts}
-              changes={canView ? changes : null}
               changesSummary={changesSummary}
-              changesError={canView ? changesError : null}
               dataUpdatedAt={dataUpdatedAt}
-              onRetryChanges={handleRetryChanges}
               onOpenSignup={handleOpenSignup}
               onOpenPlans={() => handleOpenPlans()}
               onCreatePost={handleCreatePost}
-              onShowChangeOnMap={handleShowChangeOnMap}
               accountName={access.account?.name ?? null}
             />
           ) : null}

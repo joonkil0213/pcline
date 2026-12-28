@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type {
   AccessStatus,
+  ChangesData,
+  ChangesSummary,
   FilterState,
   FocusTarget,
   MapSpotlight,
@@ -8,12 +10,14 @@ import type {
   OutlineData,
   RegionsData,
   Store,
+  StoreChange,
 } from '../types';
 import type { KakaoSdkState } from '../hooks/useKakaoSdk';
 import { EMPTY_FILTER, isFilterActive } from '../lib/data';
 import { formatNumber } from '../lib/format';
-import { BellIcon, ListIcon, LockIcon, MapIcon } from './Icons';
+import { ListIcon, MapIcon } from './Icons';
 import { MapScreen } from './MapScreen';
+import { PermitsPanel } from './PermitsPanel';
 import { RegionsScreen } from './RegionsScreen';
 import { StoreListScreen } from './StoreListScreen';
 
@@ -42,13 +46,15 @@ interface MapTabScreenProps {
   onClearSpotlight: () => void;
   /** 목록에서 시·도/시·군·구를 눌러 지도로 갈 때 */
   onGoMap: (sido: string | null, sgg: string | null) => void;
-  /** 상단 '변동 공지' 바로가기 (집계만 표시 — 잠금 사용자에게 매장명 없음) */
-  changesShortcutLabel: string;
-  changesLocked: boolean;
-  onOpenChanges: () => void;
+  /** 신규 인허가(변동 공지) — 잠금 상태에서는 집계만 표시 */
+  changes: ChangesData | null;
+  changesSummary: ChangesSummary | null;
+  changesError: string | null;
+  onRetryChanges: () => void;
+  onShowChangeOnMap: (item: StoreChange) => void;
 }
 
-/** 지도 탭 — `지도 / 목록` 세그먼트 전환 + 변동 공지 바로가기 + 지도(KakaoMap)/전국 목록 */
+/** PC방지도 탭 — `지도 / 목록 / 신규 인허가` 세그먼트 전환 + 지도(KakaoMap)/전국 목록/변동 공지 */
 export function MapTabScreen({
   mapView,
   onMapViewChange,
@@ -73,9 +79,11 @@ export function MapTabScreen({
   spotlight,
   onClearSpotlight,
   onGoMap,
-  changesShortcutLabel,
-  changesLocked,
-  onOpenChanges,
+  changes,
+  changesSummary,
+  changesError,
+  onRetryChanges,
+  onShowChangeOnMap,
 }: MapTabScreenProps) {
   // 필터가 걸린 상태에서 목록 탭을 열면 실제 매장 목록을 먼저 보여 준다.
   // '전체 지역 보기'를 눌렀을 때만 16 시·도 → 230 시·군·구 집계로 전환.
@@ -95,10 +103,13 @@ export function MapTabScreen({
     onMapViewChange('list');
   };
 
+  // 세그먼트 배지 — 누구나 볼 수 있는 공개 집계(신규 인허가 건수)
+  const permitCount = changesSummary?.counts.new ?? (canView ? changes?.counts.new ?? null : null);
+
   return (
     <div className="map-tab">
       <div className="map-tab-bar">
-        <div className="segmented" role="tablist" aria-label="지도 · 목록 전환">
+        <div className="segmented" role="tablist" aria-label="PC방지도 구분">
           <button
             type="button"
             role="tab"
@@ -119,18 +130,17 @@ export function MapTabScreen({
             <ListIcon size={15} />
             목록
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mapView === 'permits'}
+            className={`segmented-btn segmented-permits${mapView === 'permits' ? ' is-active' : ''}`}
+            onClick={() => onMapViewChange('permits')}
+          >
+            신규 인허가
+            {permitCount !== null ? <span className="segmented-count">{formatNumber(permitCount)}</span> : null}
+          </button>
         </div>
-
-        <button
-          type="button"
-          className={`changes-shortcut${changesLocked ? ' is-locked' : ''}`}
-          onClick={onOpenChanges}
-          aria-label={`변동 공지 바로가기 · ${changesShortcutLabel}`}
-        >
-          {changesLocked ? <LockIcon size={13} /> : <BellIcon size={13} />}
-          <span>변동 공지</span>
-          <span className="changes-shortcut-count">{changesShortcutLabel}</span>
-        </button>
       </div>
 
       {mapView === 'map' ? (
@@ -157,8 +167,8 @@ export function MapTabScreen({
           onClearSpotlight={onClearSpotlight}
           onOpenList={openFilteredList}
         />
-      ) : (
-        <div className="map-tab-scroll">
+      ) : mapView === 'list' ? (
+        <div key="list" className="map-tab-scroll">
           {canView && filterActive && !showAggregate ? (
             <StoreListScreen
               regions={regions}
@@ -193,6 +203,20 @@ export function MapTabScreen({
               />
             </>
           )}
+        </div>
+      ) : (
+        <div key="permits" className="map-tab-scroll">
+          <PermitsPanel
+            status={status}
+            canView={canView}
+            changes={changes}
+            changesSummary={changesSummary}
+            changesError={changesError}
+            onRetryChanges={onRetryChanges}
+            onOpenSignup={onOpenSignup}
+            onOpenPlans={onOpenPlans}
+            onShowChangeOnMap={onShowChangeOnMap}
+          />
         </div>
       )}
     </div>

@@ -140,7 +140,7 @@ export const PLAN_FEATURES = [
 ];
 
 export const TAB_LABELS: Record<string, string> = {
-  map: '지도',
+  map: 'PC방지도',
   market: '매매',
   jobs: '구인구직',
   board: '게시판',
