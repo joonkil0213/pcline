@@ -745,7 +745,7 @@ export default function App() {
           : null;
       const query = item.type === 'closed' ? '' : item.name;
       const updated = item.license_date ?? item.changed_date ?? '';
-      setFilter({ sido: item.sido, sgg: sggValid, category: 'all', query });
+      setFilter({ sido: item.sido, sgg: sggValid, category: 'all', query, noCoords: false });
       setSpotlight({
         kind: 'change',
         title,
@@ -760,7 +760,7 @@ export default function App() {
 
   // ── 지역 이동 ─────────────────────────────────────────────────────
   const handleGoMap = useCallback((sido: string | null, sgg: string | null) => {
-    setFilter((prev) => ({ ...prev, sido, sgg }));
+    setFilter((prev) => ({ ...prev, sido, sgg, noCoords: false }));
     setMapView('map');
     setSpotlight(null);
     setTab('map');

@@ -68,6 +68,9 @@ describe('변동 공지 — 구독자 전용 접근 제어', () => {
       expect(document.body.textContent ?? '').not.toContain(name);
     }
     expect(document.querySelectorAll('.change-item').length).toBe(0);
+    // 잠금 상태에서는 지역 필터 UI 자체가 없다 (지역별 집계·건수 누출 방지)
+    expect(screen.queryByRole('group', { name: '변동 공지 지역 필터' })).toBeNull();
+    expect(screen.queryByLabelText('변동 공지 시·도 선택')).toBeNull();
 
     // 잠금 상태: 요약(집계)만 요청, 전체 피드·매장 목록 JSON 은 요청하지 않음
     const urls = fetchedUrls();
@@ -110,6 +113,8 @@ describe('변동 공지 — 구독자 전용 접근 제어', () => {
     // 체험 만료 사용자는 이용권 안내 CTA
     const changesPanel = screen.getByRole('region', { name: '변동 공지' });
     expect(within(changesPanel).getByRole('button', { name: '이용권 보기' })).toBeTruthy();
+    expect(within(changesPanel).queryByRole('group', { name: '변동 공지 지역 필터' })).toBeNull();
+    expect(within(changesPanel).queryByLabelText('변동 공지 시·도 선택')).toBeNull();
   });
 
   it('무료 체험 중에는 전체 변동 공지를 보고, 필터와 "지도에서 보기"가 지도 핀으로 이동한다', async () => {
@@ -142,5 +147,59 @@ describe('변동 공지 — 구독자 전용 접근 제어', () => {
     expect(document.querySelector('.map-spotlight')?.textContent).toContain('변동 공지');
     expect((screen.getByLabelText('시·도 선택') as HTMLSelectElement).value).toBe('경기도');
     await waitFor(() => expect(document.querySelectorAll('circle.fb-pin').length).toBe(1), { timeout: 5000 });
+  });
+
+  it('구독·체험 중 변동 공지를 시·도/시·군·구로 좁히고, 칩 건수·빈 상태·초기화가 동작한다', async () => {
+    seedAccess();
+    render(<App />);
+    fireEvent.click(navButton(/^게시판/));
+    await screen.findByText('리나PC');
+
+    const filterGroup = screen.getByRole('group', { name: '변동 공지 필터' });
+    const regionGroup = screen.getByRole('group', { name: '변동 공지 지역 필터' });
+    const sidoSelect = within(regionGroup).getByLabelText('변동 공지 시·도 선택') as HTMLSelectElement;
+    const sggSelect = within(regionGroup).getByLabelText('변동 공지 시·군·구 선택') as HTMLSelectElement;
+
+    // 전국일 때 시·군·구 선택은 잠김 + 초기화 버튼 없음
+    expect(sidoSelect.value).toBe('');
+    expect(sggSelect.disabled).toBe(true);
+    expect(within(regionGroup).queryByRole('button', { name: '초기화' })).toBeNull();
+    expect(document.querySelectorAll('.change-item').length).toBe(50);
+
+    // 시·도 선택 → 시·군·구 옵션 활성화 + 해당 시·도만 표시
+    fireEvent.change(sidoSelect, { target: { value: '경기도' } });
+    expect(sggSelect.disabled).toBe(false);
+    expect(document.querySelectorAll('.change-item').length).toBe(20);
+    expect(document.body.textContent).toContain('경기 · 20건');
+    expect(document.body.textContent).not.toContain('황금PC랜드');
+
+    // 시·군·구 선택 → 좁힌 결과와 칩 건수
+    fireEvent.change(sggSelect, { target: { value: '광주시' } });
+    expect(document.querySelectorAll('.change-item').length).toBe(3);
+    expect(document.body.textContent).toContain('경기 · 광주시 · 3건');
+    expect(document.body.textContent).not.toContain('리나PC');
+    expect(within(filterGroup).getByRole('button', { name: /전체/ }).textContent).toContain('3');
+    expect(within(filterGroup).getByRole('button', { name: /신규 허가/ }).textContent).toContain('3');
+
+    // 다른 조건과 겹쳐 0건 → 지역 빈 상태 + 지역 초기화 버튼
+    fireEvent.click(within(filterGroup).getByRole('button', { name: /상호 변경/ }));
+    expect(document.body.textContent).toContain('선택한 지역에 변동 공지 내역이 없습니다.');
+    expect(document.querySelectorAll('.change-item').length).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '지역 초기화' }));
+    expect(sidoSelect.value).toBe('');
+    expect(sggSelect.disabled).toBe(true);
+    expect(document.body.textContent).toContain('해당하는 변동 공지가 없어요');
+
+    // 전체 칩으로 돌아오면 다시 50건
+    fireEvent.click(within(filterGroup).getByRole('button', { name: /전체/ }));
+    expect(document.querySelectorAll('.change-item').length).toBe(50);
+
+    // 시·도만 고르고 초기화 텍스트 버튼으로 해제
+    fireEvent.change(sidoSelect, { target: { value: '서울특별시' } });
+    expect(document.querySelectorAll('.change-item').length).toBe(3);
+    expect(document.body.textContent).toContain('서울 · 3건');
+    fireEvent.click(within(regionGroup).getByRole('button', { name: '초기화' }));
+    expect(document.querySelectorAll('.change-item').length).toBe(50);
   });
 });

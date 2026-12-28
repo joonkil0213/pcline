@@ -16,7 +16,7 @@ import { EMPTY_FILTER, countWithCoords, findSido, isFilterActive } from '../lib/
 import { FallbackMap } from './FallbackMap';
 import { KakaoMapView } from './KakaoMapView';
 import { LockedOverlay } from './LockedOverlay';
-import { AlertIcon, PinIcon, RefreshIcon, SearchIcon, XIcon } from './Icons';
+import { AlertIcon, ChevronRightIcon, PinIcon, RefreshIcon, SearchIcon, XIcon } from './Icons';
 
 interface MapScreenProps {
   status: AccessStatus;
@@ -39,6 +39,8 @@ interface MapScreenProps {
   onRetryStores: () => void;
   spotlight?: MapSpotlight | null;
   onClearSpotlight?: () => void;
+  /** 필터 결과를 '목록' 탭의 실제 매장 목록으로 열기 */
+  onOpenList?: () => void;
 }
 
 const CATEGORY_TABS: CategoryFilter[] = ['all', 'general', 'small', 'adult_suspect'];
@@ -72,6 +74,7 @@ export function MapScreen({
   onRetryStores,
   spotlight = null,
   onClearSpotlight,
+  onOpenList,
 }: MapScreenProps) {
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -244,15 +247,45 @@ export function MapScreen({
           </div>
 
           <div className="filter-summary" aria-live="polite">
-            <span className="summary-pin">
-              <PinIcon size={14} />
-            </span>
-            <span>
-              {active ? '필터 결과 ' : '전국 '}
-              <strong>{formatNumber(filteredCount)}</strong>곳
-              <span className="muted"> (좌표 표시 {formatNumber(coordCount)}곳)</span>
-            </span>
-            {missingCount > 0 ? <span className="summary-missing">좌표 없음 {formatNumber(missingCount)}곳</span> : null}
+            <div className="filter-summary-line">
+              <span className="summary-pin">
+                <PinIcon size={14} />
+              </span>
+              <span>
+                {active ? '필터 결과 ' : '전국 '}
+                <strong>{formatNumber(filteredCount)}</strong>곳
+                <span className="muted"> (좌표 표시 {formatNumber(coordCount)}곳)</span>
+              </span>
+              {missingCount > 0 ? (
+                <button
+                  type="button"
+                  className="summary-missing"
+                  onClick={() => {
+                    update({ noCoords: true });
+                    onOpenList?.();
+                  }}
+                  aria-label={`좌표 없음 ${formatNumber(missingCount)}곳 목록으로 보기`}
+                >
+                  좌표 없음 {formatNumber(missingCount)}곳
+                </button>
+              ) : null}
+              {filter.noCoords ? (
+                <button
+                  type="button"
+                  className="summary-no-coords-tag"
+                  onClick={() => update({ noCoords: false })}
+                  aria-label="좌표 없음만 보기 해제"
+                >
+                  좌표 없음만 ×
+                </button>
+              ) : null}
+            </div>
+            {onOpenList ? (
+              <button type="button" className="filter-list-link" onClick={onOpenList}>
+                {active ? `필터 결과 ${formatNumber(filteredCount)}곳` : `전체 ${formatNumber(filteredCount)}곳`} 목록 보기
+                <ChevronRightIcon size={13} />
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

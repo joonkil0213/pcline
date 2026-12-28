@@ -177,6 +177,8 @@ export interface FilterState {
   sgg: string | null;
   category: CategoryFilter;
   query: string;
+  /** 좌표 없는 매장만 보기 (지도 필터 결과의 '좌표 없음 N곳' 클릭 시) */
+  noCoords?: boolean;
 }
 
 export type PlanId = 'd1' | 'd7' | 'm1' | 'm3' | 'm6' | 'm12';

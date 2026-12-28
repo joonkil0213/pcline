@@ -92,21 +92,25 @@ export const EMPTY_FILTER: FilterState = {
   sgg: null,
   category: 'all',
   query: '',
+  noCoords: false,
 };
 
 export function isFilterActive(filter: FilterState): boolean {
-  return Boolean(filter.sido || filter.sgg || filter.category !== 'all' || filter.query.trim());
+  return Boolean(
+    filter.sido || filter.sgg || filter.category !== 'all' || filter.query.trim() || filter.noCoords,
+  );
 }
 
 export function filterStores(stores: Store[], filter: FilterState): Store[] {
   if (!isFilterActive(filter)) return stores;
-  const { sido, sgg, category } = filter;
+  const { sido, sgg, category, noCoords } = filter;
   const q = normalizeSearch(filter.query.trim());
 
   return stores.filter((s) => {
     if (sido && s.sido !== sido) return false;
     if (sgg && s.sggCode !== sgg) return false;
     if (category !== 'all' && s.category !== category) return false;
+    if (noCoords && s.lat !== null && s.lng !== null) return false;
     if (q) {
       const haystack = normalizeSearch(`${s.name} ${s.addressRoad ?? ''} ${s.addressJibun ?? ''}`);
       if (!haystack.includes(q)) return false;

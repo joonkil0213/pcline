@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type {
   AccessStatus,
   BoardCategory,
@@ -11,6 +11,7 @@ import type {
   StoreChange,
 } from '../types';
 import { BOARD_CATEGORIES, CHANGE_TYPE_LABEL } from '../lib/constants';
+import { extractSigungu, shortSido } from '../lib/changes';
 import { formatNumber } from '../lib/format';
 import { AlertIcon, LockIcon, PinIcon, PlusIcon, RefreshIcon, XIcon } from './Icons';
 import { AdBannerSlot } from './AdBannerSlot';
@@ -62,6 +63,8 @@ export function BoardScreen({
 }: BoardScreenProps) {
   const [postCat, setPostCat] = useState<BoardCategoryFilter>('all');
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
+  const [changeSido, setChangeSido] = useState('');
+  const [changeSigungu, setChangeSigungu] = useState('');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [writeOpen, setWriteOpen] = useState(false);
 
@@ -73,7 +76,51 @@ export function BoardScreen({
 
   const selectedPost = selectedPostId ? posts.find((p) => p.id === selectedPostId) ?? null : null;
   const visiblePosts = posts.filter((p) => postCat === 'all' || p.category === postCat);
-  const visibleChanges = (changes?.items ?? []).filter((it) => changeFilter === 'all' || it.type === changeFilter);
+
+  const allChanges = useMemo(() => changes?.items ?? [], [changes]);
+  const regionActive = Boolean(changeSido);
+
+  // 시·도 옵션 — 변동 공지에 실제로 있는 시·도만, 건수 많은 순
+  const sidoOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const it of allChanges) {
+      if (it.sido) counts.set(it.sido, (counts.get(it.sido) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+  }, [allChanges]);
+
+  // 시·군·구 옵션 — 선택한 시·도의 항목에서 주소로 추출
+  const sigunguOptions = useMemo(() => {
+    if (!changeSido) return [];
+    const counts = new Map<string, number>();
+    for (const it of allChanges) {
+      if (it.sido !== changeSido) continue;
+      const g = extractSigungu(it);
+      if (g) counts.set(g, (counts.get(g) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+  }, [allChanges, changeSido]);
+
+  // 지역(시·도/시·군·구)만 적용한 목록 — 칩 건수는 이 범위 안에서 다시 센다
+  const regionScoped = useMemo(() => {
+    if (!changeSido) return allChanges;
+    return allChanges.filter(
+      (it) => it.sido === changeSido && (!changeSigungu || extractSigungu(it) === changeSigungu),
+    );
+  }, [allChanges, changeSido, changeSigungu]);
+
+  const regionCounts = useMemo(() => {
+    const c = { new: 0, renamed: 0, closed: 0 };
+    for (const it of regionScoped) c[it.type] += 1;
+    return c;
+  }, [regionScoped]);
+
+  const visibleChanges = regionScoped.filter((it) => changeFilter === 'all' || it.type === changeFilter);
+
+  const resetRegion = () => {
+    setChangeSido('');
+    setChangeSigungu('');
+  };
 
   return (
     <div className="page">
@@ -199,16 +246,79 @@ export function BoardScreen({
                       >
                         {f.label}
                         {f.key !== 'all' ? (
-                          <span className="chip-count">{formatNumber(changes.counts[f.key])}</span>
+                          <span className="chip-count">
+                            {formatNumber(regionActive ? regionCounts[f.key] : changes.counts[f.key])}
+                          </span>
                         ) : (
-                          <span className="chip-count">{formatNumber(changes.items.length)}</span>
+                          <span className="chip-count">
+                            {formatNumber(regionActive ? regionScoped.length : changes.items.length)}
+                          </span>
                         )}
                       </button>
                     ))}
                   </div>
 
+                  <div className="changes-region-row" role="group" aria-label="변동 공지 지역 필터">
+                    <select
+                      className="select changes-region-select"
+                      value={changeSido}
+                      onChange={(e) => {
+                        setChangeSido(e.target.value);
+                        setChangeSigungu('');
+                      }}
+                      aria-label="변동 공지 시·도 선택"
+                    >
+                      <option value="">전국</option>
+                      {sidoOptions.map(([name, count]) => (
+                        <option key={name} value={name}>
+                          {name} ({formatNumber(count)})
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      className="select changes-region-select"
+                      value={changeSigungu}
+                      disabled={!changeSido}
+                      onChange={(e) => setChangeSigungu(e.target.value)}
+                      aria-label="변동 공지 시·군·구 선택"
+                    >
+                      <option value="">시·군·구 전체</option>
+                      {sigunguOptions.map(([name, count]) => (
+                        <option key={name} value={name}>
+                          {name} ({formatNumber(count)})
+                        </option>
+                      ))}
+                    </select>
+
+                    {regionActive ? (
+                      <button type="button" className="changes-region-reset" onClick={resetRegion}>
+                        초기화
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {regionActive ? (
+                    <p className="changes-result" aria-live="polite">
+                      <strong>
+                        {shortSido(changeSido)}
+                        {changeSigungu ? ` · ${changeSigungu}` : ''}
+                      </strong>{' '}
+                      · {formatNumber(visibleChanges.length)}건
+                    </p>
+                  ) : null}
+
                   {visibleChanges.length === 0 ? (
-                    <p className="changes-empty">해당하는 변동 공지가 없어요. 다음 데이터 갱신 때 자동으로 반영됩니다.</p>
+                    regionActive ? (
+                      <div className="changes-empty changes-empty-region">
+                        <p>선택한 지역에 변동 공지 내역이 없습니다.</p>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={resetRegion}>
+                          지역 초기화
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="changes-empty">해당하는 변동 공지가 없어요. 다음 데이터 갱신 때 자동으로 반영됩니다.</p>
+                    )
                   ) : (
                     <div className="change-list">
                       {visibleChanges.map((item) => {

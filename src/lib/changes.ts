@@ -74,6 +74,50 @@ function normalizeItem(raw: unknown): StoreChange | null {
   };
 }
 
+const SIDO_SHORT: Record<string, string> = {
+  서울특별시: '서울',
+  부산광역시: '부산',
+  대구광역시: '대구',
+  인천광역시: '인천',
+  광주광역시: '광주',
+  대전광역시: '대전',
+  울산광역시: '울산',
+  세종특별자치시: '세종',
+  경기도: '경기',
+  강원특별자치도: '강원',
+  충청북도: '충북',
+  충청남도: '충남',
+  전북특별자치도: '전북',
+  전라남도: '전남',
+  경상북도: '경북',
+  경상남도: '경남',
+  제주특별자치도: '제주',
+  전남광주통합특별시: '전남·광주',
+};
+
+/** 시·도 이름을 짧게 (경기도 → 경기) */
+export function shortSido(sido: string): string {
+  return SIDO_SHORT[sido] ?? sido.replace(/(특별자치도|특별자치시|특별시|광역시|도)$/, '');
+}
+
+/**
+ * 변동 공지 항목의 시·군·구 이름을 도로명 주소에서 뽑는다.
+ * 예: '경기도 수원시 영통구 신원로…' → '수원시 영통구', '서울특별시 강북구 …' → '강북구'
+ */
+export function extractSigungu(item: Pick<StoreChange, 'sido' | 'address_road'>): string {
+  const raw = (item.address_road ?? '').trim();
+  if (!raw) return '';
+  const rest = item.sido && raw.startsWith(item.sido) ? raw.slice(item.sido.length).trim() : raw;
+  const tokens = rest.split(/[\s,]+/).filter(Boolean);
+  if (tokens.length === 0) return '';
+  const first = tokens[0];
+  const second = tokens[1];
+  if (first.endsWith('시') && second && /(구|군)$/.test(second) && second.length <= 6) {
+    return `${first} ${second}`;
+  }
+  return first;
+}
+
 /** 공개 집계 요약 — 누구나 요청 가능 (매장명·주소·좌표 없음). 파일이 작아 매번 새로 읽는다. */
 export async function loadChangesSummary(): Promise<ChangesSummary> {
   const res = await fetch(`${DATA_BASE}pcbang_changes_summary.json`);

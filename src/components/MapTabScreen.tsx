@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type {
   AccessStatus,
   FilterState,
@@ -9,9 +10,12 @@ import type {
   Store,
 } from '../types';
 import type { KakaoSdkState } from '../hooks/useKakaoSdk';
+import { EMPTY_FILTER, isFilterActive } from '../lib/data';
+import { formatNumber } from '../lib/format';
 import { BellIcon, ListIcon, LockIcon, MapIcon } from './Icons';
 import { MapScreen } from './MapScreen';
 import { RegionsScreen } from './RegionsScreen';
+import { StoreListScreen } from './StoreListScreen';
 
 interface MapTabScreenProps {
   mapView: MapSubView;
@@ -73,6 +77,24 @@ export function MapTabScreen({
   changesLocked,
   onOpenChanges,
 }: MapTabScreenProps) {
+  // 필터가 걸린 상태에서 목록 탭을 열면 실제 매장 목록을 먼저 보여 준다.
+  // '전체 지역 보기'를 눌렀을 때만 16 시·도 → 230 시·군·구 집계로 전환.
+  const [showAggregate, setShowAggregate] = useState(false);
+  const filterActive = isFilterActive(filter);
+
+  useEffect(() => {
+    setShowAggregate(false);
+  }, [mapView]);
+
+  useEffect(() => {
+    if (!filterActive) setShowAggregate(false);
+  }, [filterActive]);
+
+  const openFilteredList = () => {
+    setShowAggregate(false);
+    onMapViewChange('list');
+  };
+
   return (
     <div className="map-tab">
       <div className="map-tab-bar">
@@ -133,19 +155,44 @@ export function MapTabScreen({
           onRetryStores={onRetryStores}
           spotlight={spotlight}
           onClearSpotlight={onClearSpotlight}
+          onOpenList={openFilteredList}
         />
       ) : (
         <div className="map-tab-scroll">
-          <RegionsScreen
-            regions={regions}
-            canView={canView}
-            status={status}
-            stores={stores}
-            onGoMap={onGoMap}
-            onSelectStore={onSelectStore}
-            onOpenSignup={onOpenSignup}
-            onOpenPlans={onOpenPlans}
-          />
+          {canView && filterActive && !showAggregate ? (
+            <StoreListScreen
+              regions={regions}
+              stores={stores}
+              filteredStores={filteredStores}
+              filter={filter}
+              onResetFilter={() => onFilterChange({ ...EMPTY_FILTER })}
+              onShowAllRegions={() => setShowAggregate(true)}
+              onSelectStore={onSelectStore}
+            />
+          ) : (
+            <>
+              {canView && filterActive ? (
+                <div className="list-filter-bar">
+                  <span>
+                    <strong>{formatNumber(filteredStores.length)}곳</strong> 필터 적용 중
+                  </span>
+                  <button type="button" className="link-btn" onClick={() => setShowAggregate(false)}>
+                    필터 결과 {formatNumber(filteredStores.length)}곳 목록 보기
+                  </button>
+                </div>
+              ) : null}
+              <RegionsScreen
+                regions={regions}
+                canView={canView}
+                status={status}
+                stores={stores}
+                onGoMap={onGoMap}
+                onSelectStore={onSelectStore}
+                onOpenSignup={onOpenSignup}
+                onOpenPlans={onOpenPlans}
+              />
+            </>
+          )}
         </div>
       )}
     </div>
