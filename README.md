@@ -290,11 +290,11 @@ python3 scripts/build_korea_outline.py   # 외곽선(선택)
 
 ## 10. GitHub Pages 배포 (`https://joonkil0213.github.io/pcline/`)
 
-- 저장소: `github.com/joonkil0213/pcline` (public, 루트가 이 `web/` 폴더 내용과 동일)
-- 워크플로: `.github/workflows/deploy.yml` — `main` 에 푸시되면 `npm ci` → `npm test` → `npm run build` → `actions/deploy-pages@v4`.
+- 저장소: `github.com/joonkil0213/pcline` (public) · `main` = 이 `web/` 소스, `gh-pages` = 배포 산출물(`dist`)
+- 현재 배포 방식: GitHub Pages 설정이 **Deploy from a branch → `gh-pages` / (root)** 이고, `bash scripts/deploy_pages.sh` 가 `VITE_BASE=/pcline/ npm run build` 후 `dist/`(+`.nojekyll`)를 `gh-pages` 브랜치로 강제 푸시합니다.
+  - 이유: 연결된 GitHub App 토큰은 `.github/workflows/` 파일을 푸시할 권한(`workflows`)과 Actions variables 권한이 없어(`Resource not accessible by integration`) 워크플로 기반 배포가 막혀 있음.
+  - `.github/workflows/deploy.yml` 은 준비만 되어 있음(로컬에 있고 커밋되지 않음) — 나중에 `workflows` 권한 있는 토큰이나 GitHub 웹에서 업로드하면 `main` 푸시마다 `npm ci → npm test → build → deploy-pages` 자동 배포로 전환 가능.
 - 빌드 시 `VITE_BASE=/pcline/` 를 넘겨 `vite.config.ts` 의 `base` 가 `/pcline/` 로 바뀌고, 자산(`/pcline/assets/...`)과 데이터(`/pcline/data/pcbang_*.json`, `import.meta.env.BASE_URL` 경유)가 모두 서브 경로에서 로드됩니다. 로컬/Capacitor 빌드는 기존처럼 `./` 상대 경로를 씁니다.
-- 키는 커밋하지 않고 **GitHub Actions 저장소 변수**로 주입합니다:
-  - `VITE_KAKAO_MAP_KEY` (필수 · 카카오 JavaScript 키) — `gh variable set VITE_KAKAO_MAP_KEY --body "<key>" -R joonkil0213/pcline`
-  - `VITE_SUPABASE_URL` · `VITE_SUPABASE_ANON_KEY` (선택)
-- 카카오 디벨로퍼스 → 플랫폼 → Web 사이트 도메인에 `https://joonkil0213.github.io` 를 등록해야 실지도가 뜹니다.
+- 키: `pcline/web/.env` 의 `VITE_KAKAO_MAP_KEY` 값을 빌드에 주입해 `gh-pages` 번들에 포함(JavaScript 키는 공개용·도메인 제한 키). `.env` 는 커밋하지 않습니다 — Actions 자동 배포로 전환하면 `gh variable set VITE_KAKAO_MAP_KEY --body "<key>" -R joonkil0213/pcline` (또는 `VITE_SUPABASE_URL` · `VITE_SUPABASE_ANON_KEY`) 변수로 넣으면 됩니다.
+- 카카오 디벨로퍼스 → 플랫폼 → Web 사이트 도메인에 `https://joonkil0213.github.io` 가 등록되어 있어야 실지도가 뜹니다(등록 확인됨 · 2026-12-28 실지도 18,069개 핀 클러스터 표시 확인).
 - `.env` · `.env.*`(예외 `.env.example`) · `node_modules` · `dist` · `.local` · `*.log` 는 `.gitignore` 로 제외됩니다.
