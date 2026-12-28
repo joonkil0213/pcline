@@ -24,15 +24,18 @@ export function AdInquiryModal({ defaultSlot = 'top', onClose }: AdInquiryModalP
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const companyRef = useRef<HTMLInputElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
+  // 처음 열릴 때만 업체명 입력칸으로 포커스 + ESC 닫기 등록 (부모 리렌더로 포커스가 뺏기지 않게)
   useEffect(() => {
+    companyRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
-    companyRef.current?.focus();
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
