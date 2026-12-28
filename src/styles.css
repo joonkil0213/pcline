@@ -4280,6 +4280,14 @@ svg {
   word-break: keep-all;
 }
 
+.notice-item p strong {
+  display: inline;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: inherit;
+  color: var(--ink);
+}
+
 .notice-actions {
   display: flex;
   align-items: center;
