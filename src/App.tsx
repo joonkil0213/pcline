@@ -2,39 +2,84 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AccessRecord,
   AccessStatus,
+  BoardPost,
+  BoardPostDraft,
+  ChangesData,
+  ChangesSummary,
+  Conversation,
   FavoritesMap,
   FilterState,
   FocusTarget,
+  JobPost,
+  JobPostDraft,
+  Listing,
+  ListingDraft,
+  MapSpotlight,
+  MapSubView,
   OutlineData,
   PlanId,
+  PointLedgerEntry,
+  PointPackage,
   RegionsData,
   Store,
+  StoreChange,
   TabKey,
   ToastMessage,
 } from './types';
-import { PLANS } from './lib/constants';
+import { CHANGE_TYPE_LABEL, DEFAULT_POINTS, PLANS, REFERRAL_BONUS_DAYS } from './lib/constants';
 import { EMPTY_FILTER, filterStores, loadOutline, loadRegions, loadStores } from './lib/data';
 import {
+  DAY_MS,
   TRIAL_MS,
   activateDemoSubscriber,
   beginDemoTrial,
   canViewStores,
   clearToGuest,
   deriveStatus,
+  getBonusRemainingMs,
   getTrialRemainingMs,
   loadAccessRecord,
   resetAllLocalData,
   saveAccessRecord,
   signupWithTrial,
+  simulateReferralInvite,
 } from './lib/access';
 import { loadFavorites, saveFavorites } from './lib/favorites';
+import { loadChanges, loadChangesSummary } from './lib/changes';
+import {
+  clearPointsData,
+  loadPointLedger,
+  loadPoints,
+  savePointLedger,
+  savePoints,
+} from './lib/points';
+import { BASE_JOB_POSTS, clearJobsData, loadCustomJobs, saveCustomJobs, sortJobs } from './lib/jobs';
+import {
+  BASE_BOARD_POSTS,
+  BASE_LISTINGS,
+  clearMarketLocalData,
+  loadBoardPosts,
+  loadConversations,
+  loadCustomListings,
+  loadListingFavorites,
+  saveBoardPosts,
+  saveConversations,
+  saveCustomListings,
+  saveListingFavorites,
+  sortListings,
+  sortPosts,
+} from './lib/market';
+import { formatNumber } from './lib/format';
 import { useKakaoSdk } from './hooks/useKakaoSdk';
 import { Header, TrialBar } from './components/Header';
 import { BottomNav, SideNav } from './components/AppNav';
-import { MapScreen } from './components/MapScreen';
-import { RegionsScreen } from './components/RegionsScreen';
-import { FavoritesScreen } from './components/FavoritesScreen';
-import { PlansScreen } from './components/PlansScreen';
+import { MapTabScreen } from './components/MapTabScreen';
+import { MarketScreen } from './components/MarketScreen';
+import { ListingDetailSheet } from './components/ListingDetailSheet';
+import { BoardScreen } from './components/BoardScreen';
+import { MessagesScreen } from './components/MessagesScreen';
+import { JobsScreen } from './components/JobsScreen';
+import { AccountScreen } from './components/AccountScreen';
 import { StoreDetailSheet } from './components/StoreDetailSheet';
 import { SignupModal } from './components/SignupModal';
 import { TrialExpiredModal } from './components/TrialExpiredModal';
@@ -44,6 +89,7 @@ const KAKAO_KEY = (import.meta.env.VITE_KAKAO_MAP_KEY ?? '').trim();
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('map');
+  const [mapView, setMapView] = useState<MapSubView>('map');
   const [access, setAccess] = useState<AccessRecord>(() => loadAccessRecord());
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [regions, setRegions] = useState<RegionsData | null>(null);
@@ -60,6 +106,27 @@ export default function App() {
   const [planNoticeId, setPlanNoticeId] = useState<PlanId | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  // ── 직거래 매매 · 게시판 · 쪽지 (localStorage) ─────────────────────
+  const [customListings, setCustomListings] = useState<Listing[]>(() => loadCustomListings());
+  const [listingFavorites, setListingFavorites] = useState<string[]>(() => loadListingFavorites());
+  const [customPosts, setCustomPosts] = useState<BoardPost[]>(() => loadBoardPosts());
+  const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  const [spotlight, setSpotlight] = useState<MapSpotlight | null>(null);
+  const [pendingListing, setPendingListing] = useState<Listing | null>(null);
+
+  // ── 구인구직 · 데모 포인트 (localStorage) ─────────────────────────
+  const [customJobs, setCustomJobs] = useState<JobPost[]>(() => loadCustomJobs());
+  const [points, setPoints] = useState<number>(() => loadPoints());
+  const [pointLedger, setPointLedger] = useState<PointLedgerEntry[]>(() => loadPointLedger());
+
+  // ── 변동 공지 (공개 집계 + 구독자 전용 전체 피드) ───────────────────
+  const [changesSummary, setChangesSummary] = useState<ChangesSummary | null>(null);
+  const [changes, setChanges] = useState<ChangesData | null>(null);
+  const [changesError, setChangesError] = useState<string | null>(null);
+  const [changesRetryKey, setChangesRetryKey] = useState(0);
+
   const toastSeq = useRef(0);
   const mainRef = useRef<HTMLElement>(null);
   const prevStatusRef = useRef<AccessStatus | null>(null);
@@ -67,7 +134,11 @@ export default function App() {
   const kakaoState = useKakaoSdk(KAKAO_KEY);
 
   const status = useMemo(() => deriveStatus(access, nowMs), [access, nowMs]);
-  const remainingMs = status === 'trial_active' ? getTrialRemainingMs(access, nowMs) : 0;
+  const bonusRemainingMs = getBonusRemainingMs(access, nowMs);
+  const bonusActive = status === 'trial_active' && bonusRemainingMs > 0;
+  const bonusDday = bonusRemainingMs > 0 ? Math.max(1, Math.ceil(bonusRemainingMs / DAY_MS)) : 0;
+  const remainingMs =
+    status === 'trial_active' ? Math.max(getTrialRemainingMs(access, nowMs), bonusRemainingMs) : 0;
   const canView = canViewStores(status);
 
   const showToast = useCallback((text: string) => {
@@ -95,6 +166,19 @@ export default function App() {
     loadOutline()
       .then((d) => {
         if (alive) setOutline(d);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // 공개 집계 요약(매장명·주소 없음)은 누구나 로드 — 공지사항·회원가입 모달에 표시
+  useEffect(() => {
+    let alive = true;
+    loadChangesSummary()
+      .then((d) => {
+        if (alive) setChangesSummary(d);
       })
       .catch(() => undefined);
     return () => {
@@ -143,6 +227,47 @@ export default function App() {
     };
   }, [canView, stores, retryKey]);
 
+  // 변동 공지 전체 피드 — 열람 권한이 있을 때만 요청. 잠금으로 돌아가면 메모리에서도 비운다.
+  useEffect(() => {
+    if (!canView) {
+      setChanges(null);
+      setChangesError(null);
+      return;
+    }
+    let alive = true;
+    setChangesError(null);
+    loadChanges()
+      .then((d) => {
+        if (alive) setChanges(d);
+      })
+      .catch((err: unknown) => {
+        if (alive) setChangesError(err instanceof Error ? err.message : '변동 공지를 불러오지 못했어요.');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [canView, changesRetryKey]);
+
+  // 잠금 상태에서 '지도에서 보기'를 눌렀다가 체험·구독을 시작하면 그 매물 좌표로 바로 이동
+  useEffect(() => {
+    if (!canView || !pendingListing) return;
+    const l = pendingListing;
+    setPendingListing(null);
+    if (l.lat !== null && l.lng !== null) {
+      setFilter({ ...EMPTY_FILTER });
+      setMapView('map');
+      setTab('map');
+      setSpotlight({
+        kind: 'listing',
+        title: l.title,
+        subtitle: `${l.area} · 권 ${formatNumber(l.premium)}만 / 월 ${formatNumber(l.rent)}만 / 보 ${formatNumber(l.deposit)}만`,
+        lat: l.lat,
+        lng: l.lng,
+      });
+      setFocusTarget({ lat: l.lat, lng: l.lng, nonce: Date.now() });
+    }
+  }, [canView, pendingListing]);
+
   // 잠금으로 돌아가면 선택된 상세 시트 닫기
   useEffect(() => {
     if (!canView && selectedStoreId) setSelectedStoreId(null);
@@ -164,10 +289,24 @@ export default function App() {
     return filterStores(stores, filter);
   }, [canView, stores, filter]);
 
+  const allListings = useMemo(() => sortListings([...customListings, ...BASE_LISTINGS]), [customListings]);
+  const allPosts = useMemo(() => sortPosts([...customPosts, ...BASE_BOARD_POSTS]), [customPosts]);
+  const allJobs = useMemo(() => sortJobs([...customJobs, ...BASE_JOB_POSTS]), [customJobs]);
+  const selectedListing = selectedListingId ? allListings.find((l) => l.id === selectedListingId) ?? null : null;
   const selectedStore = selectedStoreId && canView ? storeIndex.get(selectedStoreId) ?? null : null;
   const favoritesCount = useMemo(() => Object.keys(favorites).length, [favorites]);
   const storesLoading = canView && !stores && !storesErr;
   const planNotice = planNoticeId ? PLANS.find((p) => p.id === planNoticeId) ?? null : null;
+  const dataUpdatedAt = regions?.meta.data_updated_at ? regions.meta.data_updated_at.slice(0, 10) : '2026-12-27';
+  const navBadges: Partial<Record<TabKey, number>> = {
+    board: canView ? changes?.total ?? 0 : 0,
+    account: favoritesCount + listingFavorites.length,
+  };
+  const changesShortcutLabel = canView
+    ? changes
+      ? `신규 ${formatNumber(changes.counts.new)}건`
+      : '불러오는 중'
+    : '구독자 전용';
 
   const commitAccess = useCallback((next: AccessRecord, message?: string) => {
     saveAccessRecord(next);
@@ -178,13 +317,17 @@ export default function App() {
 
   // ── 회원가입 / 무료 체험 ───────────────────────────────────────────
   const handleSignupSubmit = useCallback(
-    (input: { email: string; name: string }) => {
+    (input: { email: string; name: string; referralCode?: string }) => {
       const result = signupWithTrial(access, input, Date.now());
       if (!result.ok) return { ok: false as const, error: result.error };
       commitAccess(result.record);
       setSignupOpen(false);
       setExpiredOpen(false);
-      showToast('30분 무료 체험이 시작되었어요! 지금부터 모든 매장을 볼 수 있어요.');
+      if (result.record.referredBy) {
+        showToast(`추천인 코드 확인! 친구와 나 모두 지도 ${REFERRAL_BONUS_DAYS}일 무료가 시작되었어요.`);
+      } else {
+        showToast('30분 무료 체험이 시작되었어요! 지금부터 모든 매장을 볼 수 있어요.');
+      }
       return { ok: true as const };
     },
     [access, commitAccess, showToast],
@@ -202,7 +345,7 @@ export default function App() {
 
   // ── 탭 이동 / 모달 ────────────────────────────────────────────────
   const handleOpenPlans = useCallback((planId?: PlanId) => {
-    setTab('plans');
+    setTab('account');
     setExpiredOpen(false);
     if (planId) setPlanNoticeId(planId);
   }, []);
@@ -210,6 +353,10 @@ export default function App() {
   const handleOpenSignup = useCallback(() => {
     setExpiredOpen(false);
     setSignupOpen(true);
+  }, []);
+
+  const handleOpenChanges = useCallback(() => {
+    setTab('board');
   }, []);
 
   // ── 매장 상세 / 찜 / 메모 ─────────────────────────────────────────
@@ -273,9 +420,279 @@ export default function App() {
     [showToast],
   );
 
+  // ── 직거래 매매 ───────────────────────────────────────────────────
+  const handleOpenListing = useCallback((listing: Listing) => {
+    setSelectedListingId(listing.id);
+  }, []);
+
+  const handleCloseListing = useCallback(() => setSelectedListingId(null), []);
+
+  const handleToggleListingFavorite = useCallback(
+    (id: string) => {
+      const exists = listingFavorites.includes(id);
+      const next = exists ? listingFavorites.filter((x) => x !== id) : [...listingFavorites, id];
+      setListingFavorites(next);
+      saveListingFavorites(next);
+      showToast(exists ? '찜한 매물에서 뺐어요.' : '찜한 매물에 저장했어요.');
+    },
+    [listingFavorites, showToast],
+  );
+
+  const handleCreateListing = useCallback(
+    (draft: ListingDraft) => {
+      const now = new Date().toISOString();
+      const listing: Listing = {
+        ...draft,
+        id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        source: '직접',
+        pinned: false,
+        time: '방금 전',
+        views: 1,
+        createdAt: now,
+      };
+      const next = [listing, ...customListings];
+      setCustomListings(next);
+      saveCustomListings(next);
+      showToast('매물이 등록됐어요 (로컬 저장).');
+    },
+    [customListings, showToast],
+  );
+
+  const handleShowListingOnMap = useCallback(
+    (listing: Listing) => {
+      if (listing.lat === null || listing.lng === null) {
+        showToast('이 매물은 좌표 정보가 없어 지도에 표시할 수 없어요.');
+        return;
+      }
+      setSelectedListingId(null);
+      setMapView('map');
+      setTab('map');
+      setFilter({ ...EMPTY_FILTER });
+      setSpotlight({
+        kind: 'listing',
+        title: listing.title,
+        subtitle: `${listing.area} · 권 ${formatNumber(listing.premium)}만 / 월 ${formatNumber(listing.rent)}만 / 보 ${formatNumber(listing.deposit)}만`,
+        lat: listing.lat,
+        lng: listing.lng,
+      });
+      if (canView) {
+        setFocusTarget({ lat: listing.lat, lng: listing.lng, nonce: Date.now() });
+      } else {
+        setPendingListing(listing);
+        if (status === 'trial_expired') {
+          setExpiredOpen(true);
+          showToast('무료 체험이 종료되었어요. 이용권을 구독하면 매물 위치를 지도에서 볼 수 있어요.');
+        } else {
+          setSignupOpen(true);
+          showToast('30분 무료 체험을 시작하면 매물 위치를 지도에서 바로 보여 드려요.');
+        }
+      }
+    },
+    [canView, status, showToast],
+  );
+
+  // ── 쪽지 ──────────────────────────────────────────────────────────
+  const handleInquire = useCallback(
+    (listing: Listing) => {
+      setSelectedListingId(null);
+      let target = conversations.find((c) => c.listingId === listing.id);
+      if (!target) {
+        const now = new Date().toISOString();
+        target = {
+          id: `thread_${listing.id}`,
+          listingId: listing.id,
+          listingTitle: listing.title,
+          peerName: '판매자',
+          messages: [],
+          updatedAt: now,
+        };
+        const next = [target, ...conversations];
+        setConversations(next);
+        saveConversations(next);
+      }
+      setActiveThreadId(target.id);
+      setTab('messages');
+      showToast('1:1 쪽지 문의를 시작했어요. 궁금한 점을 남겨 보세요.');
+    },
+    [conversations, showToast],
+  );
+
+  const handleSendMessage = useCallback(
+    (threadId: string, text: string) => {
+      const now = new Date().toISOString();
+      const next = conversations.map((c) =>
+        c.id === threadId
+          ? {
+              ...c,
+              messages: [
+                ...c.messages,
+                { id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, fromMe: true, text, at: now },
+              ],
+              updatedAt: now,
+            }
+          : c,
+      );
+      setConversations(next);
+      saveConversations(next);
+    },
+    [conversations],
+  );
+
+  const handleSelectThread = useCallback((id: string | null) => setActiveThreadId(id), []);
+
+  const handleGoMarket = useCallback(() => setTab('market'), []);
+  const handleGoAccount = useCallback(() => setTab('account'), []);
+
+  // ── 구인구직 · 데모 포인트 ────────────────────────────────────────
+  const handleChargePackage = useCallback(
+    (pkg: PointPackage) => {
+      const nextPoints = points + pkg.total;
+      const entry: PointLedgerEntry = {
+        id: `pt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        amount: pkg.total,
+        reason: `데모 포인트 충전 (${formatNumber(pkg.price)}원 · 보너스 ${formatNumber(pkg.bonus)}P)`,
+        createdAt: new Date().toISOString(),
+        balanceAfter: nextPoints,
+      };
+      const nextLedger = [entry, ...pointLedger];
+      setPoints(nextPoints);
+      savePoints(nextPoints);
+      setPointLedger(nextLedger);
+      savePointLedger(nextLedger);
+      showToast(
+        `${formatNumber(pkg.price)}원 데모 충전 완료! +${formatNumber(pkg.total)}P (보너스 ${formatNumber(pkg.bonus)}P 포함)`,
+      );
+    },
+    [points, pointLedger, showToast],
+  );
+
+  const handleCreateJob = useCallback(
+    (draft: JobPostDraft, cost: number) => {
+      if (points < cost) {
+        showToast('포인트가 부족해요. 내정보 > 포인트 충전에서 데모 충전을 해 주세요.');
+        return;
+      }
+      const now = new Date().toISOString();
+      const job: JobPost = {
+        ...draft,
+        id: `j_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        time: '방금 전',
+        sample: false,
+        createdAt: now,
+      };
+      const nextJobs = [job, ...customJobs];
+      setCustomJobs(nextJobs);
+      saveCustomJobs(nextJobs);
+
+      const nextPoints = points - cost;
+      const entry: PointLedgerEntry = {
+        id: `pt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        amount: -cost,
+        reason: draft.kind === '구인' ? '구인 글 등록' : '구직 글 등록',
+        createdAt: now,
+        balanceAfter: nextPoints,
+      };
+      const nextLedger = [entry, ...pointLedger];
+      setPoints(nextPoints);
+      savePoints(nextPoints);
+      setPointLedger(nextLedger);
+      savePointLedger(nextLedger);
+      showToast(`${formatNumber(cost)}P 차감하고 ${draft.kind} 글을 등록했어요.`);
+    },
+    [points, pointLedger, customJobs, showToast],
+  );
+
+  const handleInquireJob = useCallback(
+    (job: JobPost) => {
+      const convId = `thread_job_${job.id}`;
+      let target = conversations.find((c) => c.id === convId);
+      if (!target) {
+        target = {
+          id: convId,
+          listingId: `job:${job.id}`,
+          listingTitle: job.title,
+          peerName: job.author,
+          messages: [],
+          updatedAt: new Date().toISOString(),
+        };
+        const next = [target, ...conversations];
+        setConversations(next);
+        saveConversations(next);
+      }
+      setActiveThreadId(target.id);
+      setTab('messages');
+      showToast('1:1 쪽지 지원/문의를 시작했어요. 궁금한 점을 남겨 보세요.');
+    },
+    [conversations, showToast],
+  );
+
+  // ── 게시판 ────────────────────────────────────────────────────────
+  const handleCreatePost = useCallback(
+    (draft: BoardPostDraft) => {
+      const now = new Date().toISOString();
+      const post: BoardPost = {
+        id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        category: draft.category,
+        title: draft.title,
+        body: draft.body,
+        author: draft.author || '익명',
+        time: '방금 전',
+        views: 1,
+        isAd: draft.category === '광고/홍보',
+        createdAt: now,
+      };
+      const next = [post, ...customPosts];
+      setCustomPosts(next);
+      saveBoardPosts(next);
+      showToast('글이 등록됐어요 (로컬 저장).');
+    },
+    [customPosts, showToast],
+  );
+
+  // ── 변동 공지 → 지도에서 보기 ──────────────────────────────────────
+  const handleRetryChanges = useCallback(() => {
+    setChangesError(null);
+    setChanges(null);
+    setChangesRetryKey((k) => k + 1);
+  }, []);
+
+  const handleShowChangeOnMap = useCallback(
+    (item: StoreChange) => {
+      const typeLabel = CHANGE_TYPE_LABEL[item.type];
+      const title =
+        item.type === 'renamed' && item.old_name && item.new_name ? `${item.old_name} → ${item.new_name}` : item.name;
+      setSelectedListingId(null);
+      setMapView('map');
+      setTab('map');
+      if (item.lat === null || item.lng === null) {
+        setSpotlight(null);
+        showToast('이 매장은 좌표 정보가 없어 지도 핀으로 표시할 수 없어요.');
+        return;
+      }
+      const sggValid =
+        item.sgg_code && regions?.sidos.some((s) => s.name === item.sido && s.sggs.some((g) => g.code === item.sgg_code))
+          ? item.sgg_code
+          : null;
+      const query = item.type === 'closed' ? '' : item.name;
+      const updated = item.license_date ?? item.changed_date ?? '';
+      setFilter({ sido: item.sido, sgg: sggValid, category: 'all', query });
+      setSpotlight({
+        kind: 'change',
+        title,
+        subtitle: `${typeLabel}${updated ? ` · ${updated}` : ''} · ${item.sido}${item.address_road ? ` · ${item.address_road}` : ''}`,
+        lat: item.lat,
+        lng: item.lng,
+      });
+      setFocusTarget({ lat: item.lat, lng: item.lng, nonce: Date.now() });
+    },
+    [regions, showToast],
+  );
+
   // ── 지역 이동 ─────────────────────────────────────────────────────
   const handleGoMap = useCallback((sido: string | null, sgg: string | null) => {
     setFilter((prev) => ({ ...prev, sido, sgg }));
+    setMapView('map');
+    setSpotlight(null);
     setTab('map');
   }, []);
 
@@ -329,6 +746,9 @@ export default function App() {
 
   const handleDemoReset = useCallback(() => {
     const fresh = resetAllLocalData();
+    clearMarketLocalData();
+    clearJobsData();
+    clearPointsData();
     setAccess(fresh);
     setNowMs(Date.now());
     setFavorites({});
@@ -339,8 +759,30 @@ export default function App() {
     setSignupOpen(false);
     setExpiredOpen(false);
     setPlanNoticeId(null);
+    // 매매 · 게시판 · 쪽지 · 구인구직 · 데모 포인트 로컬 데이터 초기화
+    setCustomListings([]);
+    setListingFavorites([]);
+    setCustomPosts([]);
+    setConversations(loadConversations());
+    setActiveThreadId(null);
+    setSelectedListingId(null);
+    setSpotlight(null);
+    setPendingListing(null);
+    setMapView('map');
+    setCustomJobs([]);
+    setPoints(DEFAULT_POINTS);
+    setPointLedger([]);
     showToast('로컬 데이터를 모두 초기화했어요.');
   }, [showToast]);
+
+  const handleSimulateReferral = useCallback(() => {
+    if (!access.account) {
+      setSignupOpen(true);
+      return;
+    }
+    const next = simulateReferralInvite(access, Date.now());
+    commitAccess(next, `추천인 1명 초대 완료! 지도 +${REFERRAL_BONUS_DAYS}일이 연장되었어요.`);
+  }, [access, commitAccess]);
 
   return (
     <div className="app-shell">
@@ -349,18 +791,27 @@ export default function App() {
           status={status}
           account={access.account}
           onBrand={() => setTab('map')}
-          onStatusClick={() => setTab('plans')}
+          onStatusClick={() => setTab('account')}
+          bonusActive={bonusActive}
+          bonusDday={bonusDday}
         />
         {status === 'trial_active' ? (
-          <TrialBar remainingMs={remainingMs} onOpenPlans={() => setTab('plans')} />
+          <TrialBar
+            remainingMs={remainingMs}
+            onOpenPlans={() => setTab('account')}
+            bonusActive={bonusActive}
+            bonusDday={bonusDday}
+          />
         ) : null}
       </div>
 
       <div className="app-body">
-        <SideNav tab={tab} onChange={setTab} favoritesCount={favoritesCount} regions={regions} />
+        <SideNav tab={tab} onChange={setTab} badges={navBadges} regions={regions} />
         <main ref={mainRef} className={`main-content${tab === 'map' ? ' is-map' : ''}`}>
           {tab === 'map' ? (
-            <MapScreen
+            <MapTabScreen
+              mapView={mapView}
+              onMapViewChange={setMapView}
               status={status}
               canView={canView}
               regions={regions}
@@ -379,43 +830,97 @@ export default function App() {
               kakaoState={kakaoState}
               focusTarget={focusTarget}
               onRetryStores={handleRetryStores}
-            />
-          ) : null}
-
-          {tab === 'regions' ? (
-            <RegionsScreen
-              regions={regions}
-              canView={canView}
-              status={status}
-              stores={stores}
+              spotlight={spotlight}
+              onClearSpotlight={() => setSpotlight(null)}
               onGoMap={handleGoMap}
-              onSelectStore={handleSelectStore}
-              onOpenSignup={handleOpenSignup}
-              onOpenPlans={() => handleOpenPlans()}
+              changesShortcutLabel={changesShortcutLabel}
+              changesLocked={!canView}
+              onOpenChanges={handleOpenChanges}
             />
           ) : null}
 
-          {tab === 'favorites' ? (
-            <FavoritesScreen
-              canView={canView}
+          {tab === 'market' ? (
+            <MarketScreen
+              listings={allListings}
+              favorites={listingFavorites}
+              regions={regions}
+              onToggleFavorite={handleToggleListingFavorite}
+              onOpenListing={handleOpenListing}
+              onCreateListing={handleCreateListing}
+            />
+          ) : null}
+
+          {tab === 'jobs' ? (
+            <JobsScreen
+              jobs={allJobs}
+              points={points}
+              accountName={access.account?.name ?? null}
+              onChargePackage={handleChargePackage}
+              onCreateJob={handleCreateJob}
+              onInquireJob={handleInquireJob}
+              onOpenAccount={handleGoAccount}
+            />
+          ) : null}
+
+          {tab === 'board' ? (
+            <BoardScreen
               status={status}
-              stores={stores}
-              storeIndex={storeIndex}
-              favorites={favorites}
-              onSelectStore={handleSelectStore}
-              onRemoveFavorite={handleRemoveFavorite}
-              onGoMap={() => setTab('map')}
+              canView={canView}
+              posts={allPosts}
+              changes={canView ? changes : null}
+              changesSummary={changesSummary}
+              changesError={canView ? changesError : null}
+              dataUpdatedAt={dataUpdatedAt}
+              onRetryChanges={handleRetryChanges}
               onOpenSignup={handleOpenSignup}
               onOpenPlans={() => handleOpenPlans()}
+              onCreatePost={handleCreatePost}
+              onShowChangeOnMap={handleShowChangeOnMap}
+              accountName={access.account?.name ?? null}
             />
           ) : null}
 
-          {tab === 'plans' ? (
-            <PlansScreen
+          {tab === 'messages' ? (
+            <MessagesScreen
+              conversations={conversations}
+              activeThreadId={activeThreadId}
+              accountName={access.account?.name ?? null}
+              onSelectThread={handleSelectThread}
+              onSendMessage={handleSendMessage}
+              onGoMarket={handleGoMarket}
+            />
+          ) : null}
+
+          {tab === 'account' ? (
+            <AccountScreen
               status={status}
               access={access}
               remainingMs={remainingMs}
+              canView={canView}
+              stores={stores}
+              storeIndex={storeIndex}
+              favorites={favorites}
+              listings={allListings}
+              listingFavorites={listingFavorites}
+              changesSummary={changesSummary}
+              points={points}
+              pointLedger={pointLedger}
+              onChargePackage={handleChargePackage}
+              bonusDday={bonusDday}
+              bonusRemainingMs={bonusRemainingMs}
+              onSimulateReferral={handleSimulateReferral}
               onOpenSignup={handleOpenSignup}
+              onOpenPlans={() => handleOpenPlans()}
+              onOpenBoard={handleOpenChanges}
+              onSelectStore={handleSelectStore}
+              onRemoveFavorite={handleRemoveFavorite}
+              onGoMap={() => {
+                setMapView('map');
+                setTab('map');
+              }}
+              onOpenListing={handleOpenListing}
+              onToggleListingFavorite={handleToggleListingFavorite}
+              onGoMarket={handleGoMarket}
               onSelectPlan={(planId) => setPlanNoticeId(planId)}
               onDemoGuest={handleDemoGuest}
               onDemoStartTrial={handleDemoStartTrial}
@@ -428,7 +933,7 @@ export default function App() {
         </main>
       </div>
 
-      <BottomNav tab={tab} onChange={setTab} favoritesCount={favoritesCount} />
+      <BottomNav tab={tab} onChange={setTab} badges={navBadges} />
 
       {selectedStore && canView ? (
         <StoreDetailSheet
@@ -442,8 +947,26 @@ export default function App() {
         />
       ) : null}
 
+      {selectedListing ? (
+        <ListingDetailSheet
+          key={selectedListing.id}
+          listing={selectedListing}
+          isFavorite={listingFavorites.includes(selectedListing.id)}
+          onToggleFavorite={handleToggleListingFavorite}
+          onShowOnMap={handleShowListingOnMap}
+          onInquire={handleInquire}
+          onClose={handleCloseListing}
+        />
+      ) : null}
+
       {signupOpen ? (
-        <SignupModal onClose={() => setSignupOpen(false)} onSubmit={handleSignupSubmit} onQuickDemo={handleQuickDemo} />
+        <SignupModal
+          onClose={() => setSignupOpen(false)}
+          onSubmit={handleSignupSubmit}
+          onQuickDemo={handleQuickDemo}
+          noticeNewCount={changesSummary?.counts.new ?? null}
+          noticeLatestDate={changesSummary?.meta.latest_license_date ?? null}
+        />
       ) : null}
 
       {expiredOpen ? <TrialExpiredModal onClose={() => setExpiredOpen(false)} onOpenPlans={handleOpenPlans} /> : null}

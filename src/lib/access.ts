@@ -13,11 +13,22 @@
  *   반드시 Supabase `profiles` 테이블에 서버 시간으로 저장하고(가입 DB 트리거에서 1회만 설정),
  *   RLS 정책 `now() < trial_expires_at OR sub_until > now()` 로 매장 데이터 조회를 강제해야 한다.
  *   자세한 SQL 은 src/lib/supabase.ts 및 README.md 참고.
+ *
+ *   [추천인 이벤트 — 정식 출시 시 서버 검증 필수]
+ *   referralCode(내 코드) · referredBy(입력한 코드, 1회만) · referralCount(초대 완료 수) ·
+ *   bonusMapUntil(+3일 지도 이용 만료 시각)을 localStorage 에 저장한다.
+ *   실서비스에서는 가입 RPC/트리거에서 추천인 코드 존재 여부·본인 코드 금지·1인 1회·이미 가입한
+ *   계정의 재입력 차단을 서버에서 검증하고, 추천인·피추천인 양쪽의 bonus_until 을 +3일 연장해야
+ *   한다. (profiles.referral_code unique, referrals(referrer_id, referee_id unique) 테이블 권장)
  */
 import type { AccessRecord, AccessStatus, Account } from '../types';
+import { REFERRAL_BONUS_DAYS } from './constants';
 
 export const TRIAL_SECONDS = 30 * 60;
 export const TRIAL_MS = TRIAL_SECONDS * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const REFERRAL_BONUS_MS = REFERRAL_BONUS_DAYS * DAY_MS;
+export const REFERRAL_CODE_RE = /^PCL-[A-Z0-9]{4}$/;
 
 export const ACCESS_STORAGE_KEY = 'pcline:access:v1';
 export const FAVORITES_STORAGE_KEY = 'pcline:favorites:v1';
@@ -30,7 +41,40 @@ export function emptyAccessRecord(): AccessRecord {
     subscribed: false,
     planId: null,
     usedTrialEmails: [],
+    referralCode: null,
+    referredBy: null,
+    referralCount: 0,
+    bonusMapUntil: null,
   };
+}
+
+/** 계정 id 로부터 결정적인 추천인 코드(PCL-XXXX)를 만든다. 서버에서는 profiles.referral_code 로 저장. */
+export function referralCodeFor(accountId: string): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let h = 2166136261;
+  for (let i = 0; i < accountId.length; i += 1) {
+    h ^= accountId.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  let x = h >>> 0;
+  let out = '';
+  for (let i = 0; i < 4; i += 1) {
+    out += alphabet[x % alphabet.length];
+    x = Math.floor(x / alphabet.length);
+  }
+  return `PCL-${out}`;
+}
+
+export function isValidReferralCode(code: string): boolean {
+  return REFERRAL_CODE_RE.test(code.trim().toUpperCase());
+}
+
+/** 추천인 혜택(지도 +3일) 남은 시간(ms) */
+export function getBonusRemainingMs(record: AccessRecord, nowMs: number): number {
+  if (!record.account || !record.bonusMapUntil) return 0;
+  const until = Date.parse(record.bonusMapUntil);
+  if (Number.isNaN(until)) return 0;
+  return Math.max(0, until - nowMs);
 }
 
 function getStorage(): Storage | null {
@@ -80,7 +124,30 @@ export function loadAccessRecord(): AccessRecord {
     const usedTrialEmails = Array.isArray(parsed.usedTrialEmails)
       ? parsed.usedTrialEmails.filter((e): e is string => typeof e === 'string')
       : [];
-    return { account, trial_started_at, trial_expires_at, subscribed, planId, usedTrialEmails };
+    const rawReferralCode = typeof parsed.referralCode === 'string' && parsed.referralCode.trim() ? parsed.referralCode.trim() : null;
+    const referralCode = rawReferralCode ?? (account ? referralCodeFor(account.id) : null);
+    const referredBy =
+      typeof parsed.referredBy === 'string' && REFERRAL_CODE_RE.test(parsed.referredBy.trim().toUpperCase())
+        ? parsed.referredBy.trim().toUpperCase()
+        : null;
+    const referralCount =
+      typeof parsed.referralCount === 'number' && Number.isFinite(parsed.referralCount) && parsed.referralCount > 0
+        ? Math.floor(parsed.referralCount)
+        : 0;
+    const rawBonus = typeof parsed.bonusMapUntil === 'string' ? parsed.bonusMapUntil : null;
+    const bonusMapUntil = rawBonus && !Number.isNaN(Date.parse(rawBonus)) ? rawBonus : null;
+    return {
+      account,
+      trial_started_at,
+      trial_expires_at,
+      subscribed,
+      planId,
+      usedTrialEmails,
+      referralCode,
+      referredBy,
+      referralCount,
+      bonusMapUntil,
+    };
   } catch {
     return emptyAccessRecord();
   }
@@ -100,6 +167,11 @@ export function saveAccessRecord(record: AccessRecord): void {
 export function deriveStatus(record: AccessRecord, nowMs: number): AccessStatus {
   if (!record.account) return 'guest';
   if (record.subscribed) return 'subscribed';
+  // 추천인 혜택(지도 +3일) 기간이 남아 있으면 무료 체험과 동일하게 전체 열람 가능
+  if (record.bonusMapUntil) {
+    const bonusUntil = Date.parse(record.bonusMapUntil);
+    if (!Number.isNaN(bonusUntil) && nowMs < bonusUntil) return 'trial_active';
+  }
   if (record.trial_expires_at) {
     const expires = Date.parse(record.trial_expires_at);
     if (!Number.isNaN(expires) && nowMs < expires) return 'trial_active';
@@ -141,6 +213,8 @@ export interface SignupInput {
   email: string;
   name: string;
   demo?: boolean;
+  /** 선택: 친구의 추천인 코드 (PCL-XXXX). 입력 시 나와 친구 모두 지도 +3일 */
+  referralCode?: string;
 }
 
 export type SignupResult = { ok: true; record: AccessRecord } | { ok: false; error: string };
@@ -155,6 +229,17 @@ export function signupWithTrial(record: AccessRecord, input: SignupInput, nowMs:
   const demo = Boolean(input.demo);
   let email: string;
   let name: string;
+  let referredBy: string | null = null;
+
+  if (!demo) {
+    const rawCode = (input.referralCode ?? '').trim().toUpperCase();
+    if (rawCode) {
+      if (!REFERRAL_CODE_RE.test(rawCode)) {
+        return { ok: false, error: '추천인 코드는 PCL-XXXX 형식이에요. (예: PCL-AB12)' };
+      }
+      referredBy = rawCode;
+    }
+  }
 
   if (demo) {
     const acc = makeDemoAccount(nowMs);
@@ -180,6 +265,11 @@ export function signupWithTrial(record: AccessRecord, input: SignupInput, nowMs:
     createdAt: new Date(nowMs).toISOString(),
     demo,
   };
+  const referralCode = referralCodeFor(account.id);
+  // 데모 환경에서도 본인 추천인 코드는 사용할 수 없다 (실서비스에서는 서버 RPC 에서 검증)
+  if (referredBy && referredBy === referralCode) {
+    return { ok: false, error: '본인 추천인 코드는 입력할 수 없어요.' };
+  }
   const next: AccessRecord = {
     account,
     trial_started_at: new Date(nowMs).toISOString(),
@@ -187,8 +277,28 @@ export function signupWithTrial(record: AccessRecord, input: SignupInput, nowMs:
     subscribed: false,
     planId: null,
     usedTrialEmails: [...record.usedTrialEmails, email],
+    referralCode,
+    referredBy,
+    referralCount: 0,
+    bonusMapUntil: referredBy ? new Date(nowMs + REFERRAL_BONUS_MS).toISOString() : null,
   };
   return { ok: true, record: next };
+}
+
+/**
+ * 데모: 내 추천인 코드로 친구 1명이 가입한 것처럼 시뮬레이션한다.
+ * 초대 완료 수 +1, 남은 추천인 혜택 기간(또는 지금)부터 +3일 연장.
+ */
+export function simulateReferralInvite(record: AccessRecord, nowMs: number): AccessRecord {
+  if (!record.account) return record;
+  const currentUntil = record.bonusMapUntil ? Date.parse(record.bonusMapUntil) : 0;
+  const base = Math.max(nowMs, Number.isNaN(currentUntil) ? 0 : currentUntil);
+  return {
+    ...record,
+    referralCode: record.referralCode ?? referralCodeFor(record.account.id),
+    referralCount: record.referralCount + 1,
+    bonusMapUntil: new Date(base + REFERRAL_BONUS_MS).toISOString(),
+  };
 }
 
 /** 데모 컨트롤: 새 데모 계정으로 체험 시작 (durationMs 만큼 남은 상태로 시작) */
@@ -204,6 +314,10 @@ export function beginDemoTrial(record: AccessRecord, nowMs: number, durationMs: 
     subscribed: false,
     planId: null,
     usedTrialEmails: [...record.usedTrialEmails, account.email],
+    referralCode: referralCodeFor(account.id),
+    referredBy: null,
+    referralCount: 0,
+    bonusMapUntil: null,
   };
 }
 
@@ -215,6 +329,7 @@ export function activateDemoSubscriber(record: AccessRecord, nowMs: number, plan
     account,
     subscribed: true,
     planId,
+    referralCode: record.referralCode ?? referralCodeFor(account.id),
   };
 }
 

@@ -22,6 +22,10 @@ function seedAccess(overrides: Partial<AccessRecord> = {}): AccessRecord {
     subscribed: false,
     planId: null,
     usedTrialEmails: ['guitae@example.com'],
+    referralCode: 'PCL-TEST',
+    referredBy: null,
+    referralCount: 0,
+    bonusMapUntil: null,
     ...overrides,
   };
   window.localStorage.setItem('pcline:access:v1', JSON.stringify(record));
@@ -74,7 +78,7 @@ describe('지도 화면 — 잠금(비회원) 상태', () => {
 
   it('이용권 탭은 잠금 상태에서도 열리고 4개 요금제가 보인다', async () => {
     render(<App />);
-    fireEvent.click(navButton(/^이용권/));
+    fireEvent.click(navButton(/^내정보/));
     await waitFor(() => expect(document.body.textContent).toContain('지도 이용권'));
     for (const price of ['₩99,000', '₩267,000', '₩462,000', '₩780,000']) {
       expect(document.body.textContent).toContain(price);
@@ -180,7 +184,7 @@ describe('회원가입 → 무료 30분 체험 → 미리보기 지도 드릴다
     await waitFor(() => expect(document.querySelector('.detail-sheet')).toBeNull());
 
     // 관심매장 탭에 찜·메모 표시 → 찜 해제
-    fireEvent.click(navButton(/^관심매장/));
+    fireEvent.click(navButton(/^내정보/));
     await waitFor(() => expect(document.querySelector('.fav-card')).not.toBeNull());
     expect(text('.fav-card')).toContain('평택시');
     expect(text('.fav-card')).toContain('사장님 연락처 메모');
@@ -231,7 +235,7 @@ describe('회원가입 → 무료 30분 체험 → 미리보기 지도 드릴다
 describe('이용권 탭 · 데모 컨트롤', () => {
   it('데모 구독 잠금 해제 토글로 잠금 ↔ 구독자 미리보기를 전환한다', async () => {
     render(<App />);
-    fireEvent.click(navButton(/^이용권/));
+    fireEvent.click(navButton(/^내정보/));
     await waitFor(() => expect(document.body.textContent).toContain('지도 이용권'));
     const sw = screen.getByRole('switch', { name: /데모 구독 잠금 해제/ }) as HTMLInputElement;
     expect(sw.checked).toBe(false);
@@ -245,7 +249,7 @@ describe('이용권 탭 · 데모 컨트롤', () => {
 
   it('구독자 모드와 비회원 잠금을 전환하고 플랜 안내 모달에서 데모 구독할 수 있다', async () => {
     render(<App />);
-    fireEvent.click(navButton(/^이용권/));
+    fireEvent.click(navButton(/^내정보/));
     await waitFor(() => expect(document.body.textContent).toContain('지도 이용권'));
 
     // 플랜 구독하기 → 결제 연동 안내 모달
@@ -267,7 +271,7 @@ describe('이용권 탭 · 데모 컨트롤', () => {
     expect(text('.topbar')).toContain('구독 중');
 
     // 비회원 잠금
-    fireEvent.click(navButton(/^이용권/));
+    fireEvent.click(navButton(/^내정보/));
     fireEvent.click(screen.getByRole('button', { name: /비회원 잠금/ }));
     await waitFor(() => expect(text('.status-card')).toContain('비회원'));
     fireEvent.click(navButton(/^지도$/));
@@ -275,7 +279,7 @@ describe('이용권 탭 · 데모 컨트롤', () => {
     expect(document.querySelector('.filter-panel')).toBeNull();
 
     // 체험 10초 남기기 → 카운트다운 바 등장
-    fireEvent.click(navButton(/^이용권/));
+    fireEvent.click(navButton(/^내정보/));
     fireEvent.click(screen.getByRole('button', { name: /체험 10초 남기기/ }));
     await waitFor(() => expect(text('.status-card')).toContain('무료 체험 중'));
     expect(text('.status-card')).toMatch(/00:(09|10)/);

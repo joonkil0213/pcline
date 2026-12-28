@@ -5,7 +5,10 @@ export type AccessStatus = 'guest' | 'trial_active' | 'trial_expired' | 'subscri
 export type Category = 'general' | 'small' | 'adult_suspect';
 export type CategoryFilter = 'all' | Category;
 
-export type TabKey = 'map' | 'regions' | 'favorites' | 'plans';
+export type TabKey = 'map' | 'market' | 'jobs' | 'board' | 'messages' | 'account';
+
+/** 지도 탭 안의 `지도 / 목록` 세그먼트 전환 */
+export type MapSubView = 'map' | 'list';
 
 export interface Store {
   id: string;
@@ -134,6 +137,14 @@ export interface AccessRecord {
   subscribed: boolean;
   planId: PlanId | null;
   usedTrialEmails: string[];
+  /** 이 계정의 추천인 코드 (PCL-XXXX · 계정 id 기반 결정적) */
+  referralCode: string | null;
+  /** 가입 시 입력한 추천인 코드 (1회만 · nullable) */
+  referredBy: string | null;
+  /** 내가 초대한 완료 인원 (데모 시뮬레이션 포함) */
+  referralCount: number;
+  /** 추천인 혜택 지도 이용 만료 시각 (ISO 8601 · +3일) */
+  bonusMapUntil: string | null;
 }
 
 export interface FavoriteEntry {
@@ -176,4 +187,229 @@ export interface FocusTarget {
 export interface ToastMessage {
   id: number;
   text: string;
+}
+
+// ───────────────────────── 직거래 매매 ─────────────────────────
+
+export type ListingKind = 'general' | 'adult' | 'transfer';
+export type ListingFilter = 'all' | ListingKind | 'urgent' | 'favorite';
+export type ListingSource = '직접' | '외부';
+
+export interface Listing {
+  id: string;
+  /** 시·도 약칭 (예: 경기) */
+  region: string;
+  /** 지역 표시 (예: 경기 오산시 궐동) */
+  area: string;
+  title: string;
+  /** 권리금 · 월세 · 보증금 (단위: 만원) */
+  premium: number;
+  rent: number;
+  deposit: number;
+  pcCount: number | null;
+  pyeong: number | null;
+  floor: string | null;
+  kind: ListingKind;
+  urgent: boolean;
+  description: string;
+  lat: number | null;
+  lng: number | null;
+  source: ListingSource;
+  pinned: boolean;
+  showPhone: boolean;
+  phone: string | null;
+  time: string;
+  views: number;
+  createdAt: string;
+}
+
+/** '+ 매물 등록' 모달이 넘겨주는 초안 (id·시각·조회수는 App 이 채운다) */
+export interface ListingDraft {
+  title: string;
+  region: string;
+  area: string;
+  premium: number;
+  rent: number;
+  deposit: number;
+  pcCount: number | null;
+  pyeong: number | null;
+  floor: string | null;
+  kind: ListingKind;
+  urgent: boolean;
+  description: string;
+  lat: number | null;
+  lng: number | null;
+  showPhone: boolean;
+  phone: string | null;
+}
+
+// ───────────────────────── 게시판 ─────────────────────────
+
+export type BoardCategory = '자유' | '창업·양도' | '장비·부품' | '광고/홍보';
+export type BoardCategoryFilter = 'all' | BoardCategory;
+
+export interface BoardPost {
+  id: string;
+  category: BoardCategory;
+  title: string;
+  body: string;
+  author: string;
+  time: string;
+  views: number;
+  isAd: boolean;
+  createdAt: string;
+}
+
+export interface BoardPostDraft {
+  category: BoardCategory;
+  title: string;
+  body: string;
+  author: string;
+}
+
+// ───────────────────────── 쪽지 ─────────────────────────
+
+export interface ChatMessage {
+  id: string;
+  fromMe: boolean;
+  text: string;
+  at: string;
+}
+
+export interface Conversation {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  peerName: string;
+  messages: ChatMessage[];
+  updatedAt: string;
+}
+
+// ───────────────────────── 변동 공지 ─────────────────────────
+
+export type ChangeType = 'new' | 'renamed' | 'closed';
+export type ChangeFilter = 'all' | ChangeType;
+
+export interface ChangesCounts {
+  new: number;
+  renamed: number;
+  closed: number;
+}
+
+export interface StoreChange {
+  type: ChangeType;
+  id: string;
+  /** 표시 이름 (renamed 면 새 이름) */
+  name: string;
+  old_name: string | null;
+  new_name: string | null;
+  sido: string;
+  sgg_code: string | null;
+  address_road: string | null;
+  license_date: string | null;
+  seats: number | null;
+  lat: number | null;
+  lng: number | null;
+  changed_date?: string | null;
+}
+
+export interface ChangesMeta {
+  version: number;
+  generated_at: string;
+  mode?: string;
+  note?: string;
+  source?: string;
+  latest_license_date: string | null;
+  latest_change_date: string | null;
+  window?: string | null;
+}
+
+/** 잠금 사용자도 받아도 되는 집계 전용 (매장명·주소·좌표 없음) */
+export interface ChangesSummary {
+  meta: ChangesMeta;
+  counts: ChangesCounts;
+  total: number;
+}
+
+/** 열람 권한(무료 체험 중 · 구독)이 있을 때만 요청하는 전체 피드 */
+export interface ChangesData extends ChangesSummary {
+  meta: ChangesMeta & { counts?: ChangesCounts; total?: number };
+  items: StoreChange[];
+}
+
+/** 지도 위에서 강조 표시하는 위치 (매물 또는 변동 공지) */
+export interface MapSpotlight {
+  kind: 'listing' | 'change';
+  title: string;
+  subtitle: string;
+  lat: number;
+  lng: number;
+}
+
+// ───────────────────────── 구인구직 ─────────────────────────
+
+export type JobKind = '구인' | '구직';
+export type JobRole = '알바' | '매니저·점장' | '기타';
+export type JobPayUnit = '시급' | '월급';
+export type JobFilter = 'all' | JobKind | '알바' | '매니저·점장';
+
+export interface JobPost {
+  id: string;
+  kind: JobKind;
+  role: JobRole;
+  title: string;
+  /** 지역 표시 (예: 경기 수원시 인계동) */
+  region: string;
+  pay: number;
+  payUnit: JobPayUnit;
+  schedule: string;
+  contactMethod: string;
+  description: string;
+  author: string;
+  time: string;
+  highlighted: boolean;
+  /** 화면 확인용 샘플 데이터인지 */
+  sample: boolean;
+  createdAt: string;
+}
+
+export interface JobPostDraft {
+  kind: JobKind;
+  role: JobRole;
+  title: string;
+  region: string;
+  pay: number;
+  payUnit: JobPayUnit;
+  schedule: string;
+  contactMethod: string;
+  description: string;
+  author: string;
+  highlighted: boolean;
+}
+
+// ───────────────────────── 데모 포인트 ─────────────────────────
+
+export interface PointLedgerEntry {
+  id: string;
+  /** 양수 = 충전, 음수 = 차감 */
+  amount: number;
+  reason: string;
+  createdAt: string;
+  balanceAfter: number;
+}
+
+/** 포인트 충전 패키지 (10,000원 → 11,000P …) */
+export interface PointPackage {
+  id: string;
+  /** 결제 금액 (원) */
+  price: number;
+  /** 기본 포인트 */
+  base: number;
+  /** 보너스 포인트 */
+  bonus: number;
+  /** 보너스 비율 (%) */
+  bonusPct: number;
+  /** 충전 합계 (기본 + 보너스) */
+  total: number;
+  badge: string | null;
 }

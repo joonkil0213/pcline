@@ -16,6 +16,15 @@ export function formatMMSS(ms: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+/** 남은 시간(ms)을 HH:MM:SS 로 표시 (24시간 이상도 시간으로 이어서 표시. 예: 3일 = 72:00:00) */
+export function formatHMS(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 /** 공공데이터 전화번호(숫자 문자열)를 보기 좋게 정리한다. (형식이 애매하면 원본 유지) */
 export function formatPhone(raw: string | null | undefined): string {
   if (!raw) return '';

@@ -1,4 +1,4 @@
-import type { Category, Plan } from '../types';
+import type { BoardCategory, Category, ChangeType, ListingKind, Plan, PointPackage } from '../types';
 
 export const APP_NAME = '피씨라인';
 export const APP_NAME_EN = 'PC LINE';
@@ -99,7 +99,59 @@ export const PLAN_FEATURES = [
 
 export const TAB_LABELS: Record<string, string> = {
   map: '지도',
-  regions: '목록',
-  favorites: '관심매장',
-  plans: '이용권',
+  market: '매매',
+  jobs: '구인구직',
+  board: '게시판',
+  messages: '쪽지',
+  account: '내정보',
 };
+
+/** 구인구직 글 등록 포인트 (데모 요금 — Supabase 연동 전) */
+export const JOB_POST_COST = 3000; // 구인 글
+/** 구직 글 등록 포인트 */
+export const JOB_SEEK_POST_COST = 1000; // 구직 글
+/** '상단 강조' 체크 시 추가 포인트 */
+export const JOB_HIGHLIGHT_EXTRA = 2000;
+
+/** 데모 포인트 기본 지급량 */
+export const DEFAULT_POINTS = 5000;
+
+/** 추천인 이벤트: 친구 초대 1명당 양쪽 모두 지도 +3일 무료 */
+export const REFERRAL_BONUS_DAYS = 3;
+
+/** 포인트 충전 패키지 — 1,000P 단위로 올림한 보너스 (데모 충전, 실결제 연동 전 테스트) */
+export const POINT_PACKAGES: PointPackage[] = [
+  { id: 'p10000', price: 10000, base: 10000, bonus: 1000, bonusPct: 10, total: 11000, badge: null },
+  { id: 'p30000', price: 30000, base: 30000, bonus: 4000, bonusPct: 13, total: 34000, badge: '13% 보너스' },
+  { id: 'p50000', price: 50000, base: 50000, bonus: 8000, bonusPct: 16, total: 58000, badge: '16% 보너스' },
+  { id: 'p100000', price: 100000, base: 100000, bonus: 20000, bonusPct: 20, total: 120000, badge: 'BEST' },
+];
+
+/** 첫 번째 패키지(10,000원 → 11,000P) 충전량 — 기본 추천 */
+export const DEMO_CHARGE_POINTS = POINT_PACKAGES[0].total;
+
+/** 직거래 매매 구분 */
+export const LISTING_KIND_LABEL: Record<ListingKind, string> = {
+  general: '일반 PC방',
+  adult: '성인 PC방',
+  transfer: '양도',
+};
+
+/** 게시판 카테고리 */
+export const BOARD_CATEGORIES: BoardCategory[] = ['자유', '창업·양도', '장비·부품', '광고/홍보'];
+
+/** 변동 공지 유형 */
+export const CHANGE_TYPE_LABEL: Record<ChangeType, string> = {
+  new: '신규 허가',
+  renamed: '상호 변경',
+  closed: '폐업',
+};
+
+/** 내정보 · 이용권 혜택 체크리스트 (구 피씨라인 미니앱 이관) */
+export const ACCOUNT_BENEFITS = [
+  '전국 PC방 위치 정보 (18,647곳 · 좌표 핀 18,069개)',
+  '매장 상세 정보 (PC대수, 면적, 인허가일 등)',
+  '관심 매장 등록 & 매장별 메모',
+  '내비게이션 연동 (카카오맵 길찾기 · 로드뷰)',
+  '지역별 권리금·월세 시세 비교 & 신규 허가·상호변경 변동 공지',
+];

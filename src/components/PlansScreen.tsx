@@ -26,6 +26,8 @@ interface PlansScreenProps {
   onDemoSubscriber: () => void;
   onDemoSignupModal: () => void;
   onDemoReset: () => void;
+  /** 내정보 · 이용권 탭 안에 임베드될 때 (바깥 페이지 래퍼 생략) */
+  embedded?: boolean;
 }
 
 const STATUS_TITLE: Record<AccessStatus, string> = {
@@ -62,6 +64,7 @@ export function PlansScreen({
   onDemoSubscriber,
   onDemoSignupModal,
   onDemoReset,
+  embedded = false,
 }: PlansScreenProps) {
   const account = access.account;
   const activePlan = PLANS.find((p) => p.id === access.planId) ?? null;
@@ -79,16 +82,25 @@ export function PlansScreen({
             ? `${activePlan.label} 이용 중 · 타이머 없이 모든 기능을 제한 없이 볼 수 있어요.`
             : '모든 기능을 제한 없이 볼 수 있어요.';
 
-  return (
-    <div className="page">
-      <div className="page-inner plans-page">
+  const content = (
+    <>
+      {embedded ? (
+        <div className="account-section-head">
+          <div>
+            <p className="eyebrow">이용권 · 요금제</p>
+            <h2>피씨라인 이용권</h2>
+          </div>
+          <span className="account-section-count">전국 PC방 18,647곳 · 좌표 핀 18,069개</span>
+        </div>
+      ) : (
         <header className="page-head">
           <p className="eyebrow">이용권 · 요금제</p>
           <h1>피씨라인 이용권</h1>
           <p className="page-sub">전국 PC방 18,647곳(좌표 핀 18,069개) 지도를 기간제로 이용하세요.</p>
         </header>
+      )}
 
-        <section className={`status-card status-${status}`} aria-label="현재 이용 상태">
+      <section className={`status-card status-${status}`} aria-label="현재 이용 상태">
           <div className="status-icon">
             <StatusIcon status={status} />
           </div>
@@ -275,8 +287,7 @@ export function PlansScreen({
           </div>
         </section>
 
-        <section className="security-card" aria-label="출시 전 서버 보안 안내">
-          <div className="security-head">
+        <section className="security-card" aria-label="출시 전 서버 보안 안내">          <div className="security-head">
             <ShieldIcon size={20} />
             <h2>출시 전 꼭 확인하세요 · 서버 보안</h2>
           </div>
@@ -300,7 +311,16 @@ export function PlansScreen({
             </li>
           </ul>
         </section>
-      </div>
+    </>
+  );
+
+  if (embedded) {
+    return <div className="account-plans">{content}</div>;
+  }
+
+  return (
+    <div className="page">
+      <div className="page-inner plans-page">{content}</div>
     </div>
   );
 }

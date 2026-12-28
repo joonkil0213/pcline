@@ -7,6 +7,7 @@ import type {
   OutlineData,
   RegionsData,
   Store,
+  MapSpotlight,
 } from '../types';
 import type { KakaoSdkState } from '../hooks/useKakaoSdk';
 import { CATEGORY_META } from '../lib/constants';
@@ -36,6 +37,8 @@ interface MapScreenProps {
   kakaoState: KakaoSdkState;
   focusTarget: FocusTarget | null;
   onRetryStores: () => void;
+  spotlight?: MapSpotlight | null;
+  onClearSpotlight?: () => void;
 }
 
 const CATEGORY_TABS: CategoryFilter[] = ['all', 'general', 'small', 'adult_suspect'];
@@ -67,6 +70,8 @@ export function MapScreen({
   kakaoState,
   focusTarget,
   onRetryStores,
+  spotlight = null,
+  onClearSpotlight,
 }: MapScreenProps) {
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -278,6 +283,26 @@ export function MapScreen({
             />
           )}
         </div>
+
+        {canView && spotlight ? (
+          <div className={`map-spotlight${spotlight.kind === 'change' ? ' is-change' : ''}`} role="status">
+            <span className="map-spotlight-badge">{spotlight.kind === 'listing' ? '매물 연계' : '변동 공지'}</span>
+            <span className="map-spotlight-text">
+              <strong>{spotlight.title}</strong>
+              <small>{spotlight.subtitle}</small>
+            </span>
+            {onClearSpotlight ? (
+              <button
+                type="button"
+                className="icon-btn small map-spotlight-close"
+                onClick={onClearSpotlight}
+                aria-label="지도 표시 지우기"
+              >
+                <XIcon size={15} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {canView && fallbackMode ? (
           <div className={`preview-banner${kakaoState === 'error' ? ' is-warn' : ''}`} role="status">

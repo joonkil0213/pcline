@@ -267,7 +267,7 @@ python3 scripts/build_korea_outline.py   # 외곽선(선택)
 ## 8. 검증 · 테스트
 
 - `npm run build` → TypeScript 오류 0, Vite 빌드 성공 (`dist/assets/index-*.js` 약 263KB / gzip 82KB, CSS 약 44KB / gzip 9KB).
-- `npm test` → **23개 테스트 통과**:
+- `npm test` → **36개 테스트 통과** (`access` · `app` · `kakao` · `features` · `changes` · `referral`):
   - `src/test/access.test.ts` — 확정 요금제 값, 카운트다운/전화번호 포맷, 상태 머신 전이(guest→trial_active→trial_expired→subscribed), 1계정 1회, 10초 남기기, localStorage `trial_started_at`/`trial_expires_at` 왕복, 데이터 자산 개수·필터·검색(18,647 / 18,069 / 230 시군구 / 경기 4,877 / 평택시 585·좌표 553 등).
   - `src/test/app.test.tsx` — 잠금 화면 배지 16개·매장명 비노출·매장 JSON 미요청, 회원가입 검증→30분 카운트다운→미리보기 지도 드릴다운(경기 4,877 → 평택시 585 → 핀 553)→상세→찜·메모, 검색 상세 링크, 새로고침 시 타이머 유지, 플랜 모달·데모 컨트롤·구독 잠금 해제 토글, 00:00 자동 재잠금·만료 모달, 만료 기록 새로고침.
   - `src/test/kakao.test.tsx` — 가짜 카카오 SDK로 `MarkerClusterer` 옵션(`averageCenter`, `minLevel: 6`, `calculator`, 커스텀 스타일 4단계), 18,069개 마커 등록, 마커 클릭, 필터 시 4,710/553개로 교체, 전체 복원, `panTo` 포커스, 잠금 시 마커 제거·드래그/줌 비활성화 검증.
@@ -298,3 +298,18 @@ python3 scripts/build_korea_outline.py   # 외곽선(선택)
 - 키: `pcline/web/.env` 의 `VITE_KAKAO_MAP_KEY` 값을 빌드에 주입해 `gh-pages` 번들에 포함(JavaScript 키는 공개용·도메인 제한 키). `.env` 는 커밋하지 않습니다 — Actions 자동 배포로 전환하면 `gh variable set VITE_KAKAO_MAP_KEY --body "<key>" -R joonkil0213/pcline` (또는 `VITE_SUPABASE_URL` · `VITE_SUPABASE_ANON_KEY`) 변수로 넣으면 됩니다.
 - 카카오 디벨로퍼스 → 플랫폼 → Web 사이트 도메인에 `https://joonkil0213.github.io` 가 등록되어 있어야 실지도가 뜹니다(등록 확인됨 · 2026-12-28 실지도 18,069개 핀 클러스터 표시 확인).
 - `.env` · `.env.*`(예외 `.env.example`) · `node_modules` · `dist` · `.local` · `*.log` 는 `.gitignore` 로 제외됩니다.
+
+---
+
+## 11. 통합 기능 (2026-12-28) — 6탭 · 변동 공지 · 구인구직 · 포인트 · 추천인
+
+- **6탭 내비게이션**: `지도`(내부 `지도 / 목록` 세그먼트) · `매매` · `구인구직` · `게시판` · `쪽지` · `내정보`.
+  - `매매`·`게시판`·`구인구직`·`쪽지`는 비회원도 열람 가능. 매물 “지도에서 보기”는 잠금 상태면 30분 무료 체험을 안내하고, 체험·구독 중이면 카카오맵을 해당 좌표로 이동(`focusTarget`)한다.
+  - 매매 · 게시판 · 쪽지 · 구인구직 글은 Supabase 연동 전까지 `localStorage`(`pcline:listings:v1` · `pcline:listing-favorites:v1` · `pcline:board-posts:v1` · `pcline:messages:v1` · `pcline:jobs:v1`)에 저장.
+- **변동 공지(구독자 전용)**: `scripts/diff_localdata.py` 가 `pcbang_changes.json`(매장명·주소·좌표 포함 전체 피드)과 `pcbang_changes_summary.json`(집계만 — 잠금 사용자 공개용, 매장명 없음)을 생성.
+  - `게시판` 상단 `공지사항`은 모든 사용자에게 공개(집계만)되고, 잠금 사용자는 요약 파일만 요청합니다(`pcbang_changes.json` 미요청 · 매장명 비노출). 무료 체험·구독자는 매장별 `변동 공지` 목록을 보고 항목을 눌러 지도 핀으로 이동할 수 있어요.
+  - 정기 갱신: `python3 scripts/diff_localdata.py --old 이전.json --new ../data/pcbang_stores.json` (초기 시드는 `--seed-recent 50`).
+- **구인구직 + 데모 포인트**: `constants.ts` 의 `JOB_POST_COST(3,000P)` · `JOB_SEEK_POST_COST(1,000P)` · `JOB_HIGHLIGHT_EXTRA(+2,000P)`,
+  포인트 저장 `pcline:points:v1`(기본 5,000P) · 내역 `pcline:point-ledger:v1`. 충전 패키지는 `POINT_PACKAGES`(10,000원→11,000P / 30,000원→34,000P / 50,000원→58,000P / 100,000원→120,000P, 보너스 1,000P 단위).
+- **추천인 이벤트**: `REFERRAL_BONUS_DAYS = 3`. `AccessRecord`에 `referralCode`(PCL-XXXX 결정적) · `referredBy`(1회) · `referralCount` · `bonusMapUntil`을 저장하며, 추천인 코드로 가입하거나 내정보에서 초대 시뮬레이션을 누르면 지도 +3일이 적용됩니다. 실서비스에서는 가입 RPC/트리거로 1회 검증이 필요합니다.
+
