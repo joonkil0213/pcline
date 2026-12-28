@@ -15,6 +15,9 @@ interface PermitsPanelProps {
   onOpenSignup: () => void;
   onOpenPlans: () => void;
   onShowChangeOnMap: (item: StoreChange) => void;
+  /** 지금 보이는 신규 인허가(좌표 있는 곳)를 최단 코스로 정렬해 지도에 연다 */
+  onStartRoute?: (items: StoreChange[]) => void;
+  routePending?: boolean;
 }
 
 const CHANGE_FILTERS: Array<{ key: ChangeFilter; label: string }> = [
@@ -40,6 +43,8 @@ export function PermitsPanel({
   onOpenSignup,
   onOpenPlans,
   onShowChangeOnMap,
+  onStartRoute,
+  routePending = false,
 }: PermitsPanelProps) {
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
   const [changeSido, setChangeSido] = useState('');
@@ -90,6 +95,11 @@ export function PermitsPanel({
   }, [regionScoped]);
 
   const visibleChanges = regionScoped.filter((it) => changeFilter === 'all' || it.type === changeFilter);
+
+  const routeCoordCount = useMemo(
+    () => visibleChanges.filter((it) => it.lat !== null && it.lng !== null).length,
+    [visibleChanges],
+  );
 
   const resetRegion = () => {
     setChangeSido('');
@@ -213,6 +223,18 @@ export function PermitsPanel({
                   {regionActive ? (
                     <button type="button" className="changes-region-reset" onClick={resetRegion}>
                       초기화
+                    </button>
+                  ) : null}
+
+                  {onStartRoute && routeCoordCount >= 2 ? (
+                    <button
+                      type="button"
+                      className="route-sort-btn changes-route-btn"
+                      onClick={() => onStartRoute(visibleChanges)}
+                      disabled={routePending}
+                      title="지금 보이는 신규 인허가를 최단 코스로 정렬해 지도에 표시"
+                    >
+                      {routePending ? '위치 확인 중…' : '최단 코스 정렬'}
                     </button>
                   ) : null}
                 </div>

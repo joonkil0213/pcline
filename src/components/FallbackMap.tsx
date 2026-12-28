@@ -4,6 +4,8 @@ import { CATEGORY_META } from '../lib/constants';
 import { clamp, formatNumber } from '../lib/format';
 import { findSido, findSgg, hasCoords } from '../lib/data';
 import { fitRectToAspect, project, relaxOverlaps, type Rect } from '../lib/koreaMap';
+import type { RouteStop, RouteStopItem } from '../lib/routeSort';
+import { planRoutePins } from '../lib/routeSort';
 import { ChevronRightIcon } from './Icons';
 
 interface FallbackMapProps {
@@ -15,6 +17,8 @@ interface FallbackMapProps {
   selectedStoreId: string | null;
   onSelectStore: (store: Store) => void;
   onChangeRegion: (sido: string | null, sgg: string | null) => void;
+  /** 최단 코스 모드 — 번호 핀 1..30 과 #03A94D 동선을 미리보기 지도에도 그린다 */
+  routeStops?: RouteStop<RouteStopItem>[] | null;
 }
 
 interface Size {
@@ -44,9 +48,11 @@ export function FallbackMap({
   selectedStoreId,
   onSelectStore,
   onChangeRegion,
+  routeStops = null,
 }: FallbackMapProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
+  const routeMode = Boolean(canView && routeStops && routeStops.length > 0);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -75,7 +81,35 @@ export function FallbackMap({
     if (size.w < 10 || size.h < 10) return null;
     let base: Rect = { x: 0, y: 0, w: 1000, h: 960 };
 
-    if (canView && sido) {
+    if (routeMode && routeStops) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const s of routeStops) {
+        const [px, py] = project(s.item.lng, s.item.lat);
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      }
+      const padX = Math.max((maxX - minX) * 0.12, 14);
+      const padY = Math.max((maxY - minY) * 0.12, 14);
+      let x = minX - padX;
+      let y = minY - padY;
+      let w = maxX - minX + padX * 2;
+      let h = maxY - minY + padY * 2;
+      const MIN_SPAN = 90;
+      if (w < MIN_SPAN) {
+        x -= (MIN_SPAN - w) / 2;
+        w = MIN_SPAN;
+      }
+      if (h < MIN_SPAN) {
+        y -= (MIN_SPAN - h) / 2;
+        h = MIN_SPAN;
+      }
+      base = { x, y, w, h };
+    } else if (canView && sido) {
       const bounds = sgg?.bounds ?? sido.bounds;
       if (bounds) {
         const [minLat, minLng, maxLat, maxLng] = bounds;
@@ -101,7 +135,7 @@ export function FallbackMap({
       }
     }
     return fitRectToAspect(base, size.w / size.h);
-  }, [size.w, size.h, canView, sido, sgg]);
+  }, [size.w, size.h, canView, sido, sgg, routeMode, routeStops]);
 
   // 필터 기준 시도/시군구별 개수 (열람 상태에서만 계산)
   const sidoCounts = useMemo(() => {
@@ -131,7 +165,7 @@ export function FallbackMap({
   }
 
   const bubbles = useMemo<Bubble[]>(() => {
-    if (!view || size.w < 10) return [];
+    if (!view || size.w < 10 || routeMode) return [];
 
     if (level === 'nation') {
       if (!regions) return [];
@@ -225,7 +259,7 @@ export function FallbackMap({
     }
 
     return [];
-  }, [view, size, level, regions, sido, sggCounts, sidoCounts, canView]);
+  }, [view, size, level, regions, sido, sggCounts, sidoCounts, canView, routeMode]);
 
   // 시·도 레벨 밀집 도트 (전체 매장 위치를 점으로)
   const dotGroups = useMemo(() => {
@@ -234,20 +268,20 @@ export function FallbackMap({
       small: [],
       adult_suspect: [],
     };
-    if (level !== 'sido' || !canView) return empty;
+    if (level !== 'sido' || !canView || routeMode) return empty;
     for (const s of filteredStores) {
       if (s.lat === null || s.lng === null) continue;
       const [px, py] = project(s.lng, s.lat);
       empty[s.category].push({ id: s.id, x: px, y: py });
     }
     return empty;
-  }, [level, canView, filteredStores]);
+  }, [level, canView, filteredStores, routeMode]);
 
   // 시·군·구 레벨 개별 매장 핀
   const pins = useMemo(() => {
-    if (level !== 'sgg' || !canView) return [];
+    if (level !== 'sgg' || !canView || routeMode) return [];
     return filteredStores.filter(hasCoords);
-  }, [level, canView, filteredStores]);
+  }, [level, canView, filteredStores, routeMode]);
 
   const selectedPin = useMemo(() => {
     if (level !== 'sgg' || !selectedStoreId) return null;
@@ -276,7 +310,7 @@ export function FallbackMap({
               </g>
             ) : null}
 
-            {level === 'sido' && canView
+            {level === 'sido' && canView && !routeMode
               ? (() => {
                   const totalDots =
                     dotGroups.general.length + dotGroups.small.length + dotGroups.adult_suspect.length;
@@ -300,7 +334,7 @@ export function FallbackMap({
                 })()
               : null}
 
-            {level === 'sgg' && canView ? (
+            {level === 'sgg' && canView && !routeMode ? (
               <g className="fb-pins">
                 {pins.map((s) => {
                   const cx = (s.lng! - 124.0) * 125;
@@ -337,6 +371,87 @@ export function FallbackMap({
                     strokeWidth={2 * (view.w / size.w)}
                   />
                 ) : null}
+              </g>
+            ) : null}
+
+            {routeMode && routeStops ? (
+              <g className="fb-route">
+                <polyline
+                  className="fb-route-line"
+                  points={routeStops
+                    .map((s) => {
+                      const [px, py] = project(s.item.lng, s.item.lat);
+                      return `${px},${py}`;
+                    })
+                    .join(' ')}
+                  fill="none"
+                  stroke="#03A94D"
+                  strokeWidth={3.2 * (view.w / size.w)}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  strokeOpacity={0.92}
+                />
+                {(() => {
+                  const plan = planRoutePins(routeStops.length);
+                  return (
+                    <>
+                      {plan.dots.map((idx) => {
+                        const s = routeStops[idx];
+                        const [px, py] = project(s.item.lng, s.item.lat);
+                        return (
+                          <circle
+                            key={`dot-${s.item.id}-${idx}`}
+                            className="fb-route-dot"
+                            cx={px}
+                            cy={py}
+                            r={4.5 * (view.w / size.w)}
+                            fill="#03A94D"
+                            stroke="#ffffff"
+                            strokeWidth={1 * (view.w / size.w)}
+                          >
+                            <title>{`${s.order}. ${s.item.name}`}</title>
+                          </circle>
+                        );
+                      })}
+                      {plan.numbered.map((idx) => {
+                        const s = routeStops[idx];
+                        const [px, py] = project(s.item.lng, s.item.lat);
+                        const rU = 11 * (view.w / size.w);
+                        return (
+                          <g
+                            key={`pin-${s.item.id}-${idx}`}
+                            className="fb-route-pin"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (s.item.store) onSelectStore(s.item.store);
+                            }}
+                          >
+                            <circle
+                              cx={px}
+                              cy={py}
+                              r={rU}
+                              fill="#03A94D"
+                              stroke="#ffffff"
+                              strokeWidth={2 * (view.w / size.w)}
+                            />
+                            <text
+                              x={px}
+                              y={py}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fontSize={11 * (view.w / size.w)}
+                              fontWeight="700"
+                              fill="#ffffff"
+                            >
+                              {s.order}
+                            </text>
+                            <title>{`${s.order}. ${s.item.name}`}</title>
+                          </g>
+                        );
+                      })}
+                    </>
+                  );
+                })()}
               </g>
             ) : null}
           </svg>
@@ -406,7 +521,7 @@ export function FallbackMap({
             })}
           </div>
 
-          {canView && regions && level !== 'nation' ? (
+          {canView && regions && level !== 'nation' && !routeMode ? (
             <div className="fb-breadcrumb" aria-label="지역 경로">
               <button type="button" onClick={() => onChangeRegion(null, null)}>
                 전국
@@ -432,27 +547,30 @@ export function FallbackMap({
             </div>
           ) : null}
 
-          {canView && bubbles.length === 0 && level !== 'sgg' ? (
+          {canView && bubbles.length === 0 && level !== 'sgg' && !routeMode ? (
             <div className="fb-empty">
               <strong>조건에 맞는 매장이 없어요</strong>
               <span>필터를 초기화하거나 다른 지역을 선택해 보세요.</span>
             </div>
           ) : null}
 
-          {canView && level === 'sgg' && pins.length === 0 ? (
+          {canView && level === 'sgg' && pins.length === 0 && !routeMode ? (
             <div className="fb-empty">
               <strong>이 지역에는 표시할 좌표 매장이 없어요</strong>
               <span>좌표가 없는 매장은 목록 탭에서 확인할 수 있어요.</span>
             </div>
           ) : null}
 
-          {canView && level === 'nation' && bubbles.length > 0 ? (
+          {canView && routeMode ? (
+            <div className="fb-hint">번호 순서대로 최단 코스 동선이에요 · 핀을 누르면 매장 상세</div>
+          ) : null}
+          {canView && !routeMode && level === 'nation' && bubbles.length > 0 ? (
             <div className="fb-hint">시·도 버블을 누르면 지역별로 확대돼요</div>
           ) : null}
-          {canView && level === 'sido' ? (
+          {canView && !routeMode && level === 'sido' ? (
             <div className="fb-hint">시·군·구 버블을 누르면 매장 핀을 볼 수 있어요</div>
           ) : null}
-          {canView && level === 'sgg' ? (
+          {canView && !routeMode && level === 'sgg' ? (
             <div className="fb-hint">핀을 누르면 매장 상세와 메모를 볼 수 있어요</div>
           ) : null}
         </>

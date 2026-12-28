@@ -13,6 +13,8 @@ import type { KakaoSdkState } from '../hooks/useKakaoSdk';
 import { CATEGORY_META } from '../lib/constants';
 import { formatNumber, normalizeSearch } from '../lib/format';
 import { EMPTY_FILTER, countWithCoords, findSido, isFilterActive } from '../lib/data';
+import { formatKm, type ActiveRoute } from '../lib/routeSort';
+import type { MapViewport } from '../lib/viewport';
 import { FallbackMap } from './FallbackMap';
 import { KakaoMapView } from './KakaoMapView';
 import { LockedOverlay } from './LockedOverlay';
@@ -41,6 +43,17 @@ interface MapScreenProps {
   onClearSpotlight?: () => void;
   /** 필터 결과를 '목록' 탭의 실제 매장 목록으로 열기 */
   onOpenList?: () => void;
+  /** 최단 코스 모드 상태 */
+  route?: ActiveRoute | null;
+  routePending?: boolean;
+  onStartRoute?: () => void;
+  onClearRoute?: () => void;
+  onOpenRouteList?: () => void;
+  /** 현재 지도 범위(뷰포트) 모드 — 좌표를 고르지 않고 확대했을 때만 켜진다 */
+  viewportActive?: boolean;
+  visibleCount?: number;
+  onOpenViewportList?: () => void;
+  onBoundsChange?: (viewport: MapViewport) => void;
 }
 
 const CATEGORY_TABS: CategoryFilter[] = ['all', 'general', 'small', 'adult_suspect'];
@@ -75,6 +88,15 @@ export function MapScreen({
   spotlight = null,
   onClearSpotlight,
   onOpenList,
+  route = null,
+  routePending = false,
+  onStartRoute,
+  onClearRoute,
+  onOpenRouteList,
+  viewportActive = false,
+  visibleCount = 0,
+  onOpenViewportList,
+  onBoundsChange,
 }: MapScreenProps) {
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -280,11 +302,29 @@ export function MapScreen({
                 </button>
               ) : null}
             </div>
-            {onOpenList ? (
-              <button type="button" className="filter-list-link" onClick={onOpenList}>
-                {active ? `필터 결과 ${formatNumber(filteredCount)}곳` : `전체 ${formatNumber(filteredCount)}곳`} 목록 보기
-                <ChevronRightIcon size={13} />
+            {onStartRoute && coordCount >= 2 ? (
+              <button
+                type="button"
+                className={`route-sort-btn${route ? ' is-active' : ''}`}
+                onClick={onStartRoute}
+                disabled={routePending}
+                title={viewportActive ? `지금 지도에 보이는 ${formatNumber(visibleCount)}곳을 최단 코스로 정렬` : '현재 조건의 매장을 최단 코스로 정렬'}
+              >
+                {routePending ? '위치 확인 중…' : '최단 코스 정렬'}
               </button>
+            ) : null}
+            {onOpenList && !route ? (
+              viewportActive && onOpenViewportList ? (
+                <button type="button" className="filter-list-link is-viewport" onClick={onOpenViewportList}>
+                  현재 지도 {formatNumber(visibleCount)}곳 목록 보기
+                  <ChevronRightIcon size={13} />
+                </button>
+              ) : (
+                <button type="button" className="filter-list-link" onClick={onOpenList}>
+                  {active ? `필터 결과 ${formatNumber(filteredCount)}곳` : `전체 ${formatNumber(filteredCount)}곳`} 목록 보기
+                  <ChevronRightIcon size={13} />
+                </button>
+              )
             ) : null}
           </div>
         </div>
@@ -302,6 +342,8 @@ export function MapScreen({
               canView={mapCanView}
               focusTarget={mapCanView ? focusTarget : null}
               onSelectStore={onSelectStore}
+              routeStops={mapCanView ? route?.stops ?? null : null}
+              onBoundsChange={onBoundsChange}
             />
           ) : (
             <FallbackMap
@@ -313,9 +355,36 @@ export function MapScreen({
               selectedStoreId={selectedStoreId}
               onSelectStore={onSelectStore}
               onChangeRegion={handleRegionFromMap}
+              routeStops={mapCanView ? route?.stops ?? null : null}
             />
           )}
         </div>
+
+        {canView && route ? (
+          <div className="map-route-banner" role="status">
+            <span className="map-route-badge">최단 코스</span>
+            <span className="map-route-text">
+              <strong>
+                최단 코스 {route.stops.length}곳 · 총 {formatKm(route.totalKm)}
+              </strong>
+              <small>
+                {route.start === 'gps' ? '내 위치 기준' : '첫 매장 기준'}
+                {route.source === 'permit' ? ' · 신규 인허가' : ''}
+                {route.stops.length > 100 ? ' · 번호 핀은 앞 50곳, 나머지는 점' : ''}
+              </small>
+            </span>
+            {onOpenRouteList ? (
+              <button type="button" className="map-route-btn" onClick={onOpenRouteList}>
+                목록 보기
+              </button>
+            ) : null}
+            {onClearRoute ? (
+              <button type="button" className="map-route-btn is-ghost" onClick={onClearRoute}>
+                동선 해제
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {canView && spotlight ? (
           <div className={`map-spotlight${spotlight.kind === 'change' ? ' is-change' : ''}`} role="status">

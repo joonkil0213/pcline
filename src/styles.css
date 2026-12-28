@@ -5974,3 +5974,377 @@ svg {
   font-size: 11.5px;
   color: var(--muted);
 }
+
+/* ───────────────────────── 최단 코스 정렬 · 현재 지도 범위 ───────────────────────── */
+
+.route-sort-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.route-sort-btn:hover {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+.route-sort-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.route-sort-btn.is-active {
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+  color: var(--brand-deep);
+}
+
+.filter-list-link.is-viewport {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+}
+
+.changes-region-row {
+  flex-wrap: wrap;
+}
+
+.changes-route-btn {
+  flex: none;
+  height: 32px;
+  margin-left: auto;
+}
+
+/* 최단 코스 목록 */
+.route-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--brand-line);
+  border-radius: 8px;
+  background: var(--brand-soft);
+}
+
+.route-summary-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.route-summary-main strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.route-summary-note {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-deep);
+}
+
+.route-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.route-summary-btn {
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--brand-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.route-summary-btn:hover {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.route-summary-btn.is-ghost {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text2);
+}
+
+.route-summary-btn.is-ghost:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.route-note {
+  margin: 8px 2px 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.route-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.route-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.route-row:last-child {
+  border-bottom: 0;
+}
+
+.route-row:hover {
+  background: var(--surface-tint);
+}
+
+.route-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.route-row-title {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.route-row-title:hover strong {
+  text-decoration: underline;
+}
+
+.route-row-title strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.route-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text2);
+}
+
+.route-row-addr {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.route-row-leg {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-deep);
+}
+
+.mini-badge.route-kind-permit {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.route-dir-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--brand-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.route-dir-link:hover {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+/* 지도 위 최단 코스 배너 */
+.map-route-banner {
+  position: absolute;
+  z-index: 28;
+  left: 12px;
+  right: 12px;
+  top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--brand-line);
+  border-left: 3px solid var(--brand);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.98);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgba(25, 31, 40, 0.12);
+}
+
+.map-route-badge {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.map-route-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.map-route-text strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-route-text small {
+  font-size: 10.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-route-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--brand-deep);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.map-route-btn:hover {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.map-route-btn.is-ghost {
+  border-color: var(--line);
+  color: var(--text2);
+}
+
+.map-route-btn.is-ghost:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+@media (min-width: 960px) {
+  .map-route-banner {
+    left: auto;
+    right: 14px;
+    top: 14px;
+    width: min(440px, calc(100% - 400px));
+  }
+}
+
+/* 카카오맵 CustomOverlay 번호 핀 */
+.route-pin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #03a94d;
+  color: #ffffff;
+  font-family: Pretendard, 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 24px;
+  text-align: center;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 1px 4px rgba(25, 31, 40, 0.28);
+  cursor: pointer;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 미리보기 지도 최단 코스 */
+.fb-route-pin {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.fb-route-dot {
+  pointer-events: none;
+}
