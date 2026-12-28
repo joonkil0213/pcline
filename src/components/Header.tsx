@@ -2,16 +2,20 @@ import type { AccessStatus, Account } from '../types';
 import { clamp, formatMMSS } from '../lib/format';
 import { TRIAL_MS } from '../lib/access';
 import { APP_NAME, APP_NAME_EN } from '../lib/constants';
-import { ArrowRightIcon, ClockIcon, CrownIcon, PinIcon, UserIcon } from './Icons';
+import { ArrowRightIcon, ClockIcon, CrownIcon, PinIcon } from './Icons';
 
 interface HeaderProps {
   status: AccessStatus;
   account: Account | null;
   onBrand: () => void;
   onStatusClick: () => void;
+  onLogin: () => void;
+  onSignup: () => void;
 }
 
-export function Header({ status, account, onBrand, onStatusClick }: HeaderProps) {
+export function Header({ status, account, onBrand, onStatusClick, onLogin, onSignup }: HeaderProps) {
+  const signedIn = status !== 'guest' && account !== null;
+
   return (
     <header className="topbar">
       <button type="button" className="brand" onClick={onBrand} aria-label={`${APP_NAME} 지도 홈으로`}>
@@ -25,38 +29,45 @@ export function Header({ status, account, onBrand, onStatusClick }: HeaderProps)
       </button>
 
       <div className="topbar-right">
-        {status === 'trial_active' && account ? <span className="top-user">{account.name}님</span> : null}
-        <button
-          type="button"
-          className={`status-chip status-${status}`}
-          onClick={onStatusClick}
-          aria-label="이용 상태 · 요금제 보기"
-        >
-          {status === 'guest' && (
-            <>
-              <UserIcon size={13} />
-              <span>무료 체험 30분</span>
-            </>
-          )}
-          {status === 'trial_active' && (
-            <>
-              <ClockIcon size={13} />
-              <span>무료 체험 중</span>
-            </>
-          )}
-          {status === 'trial_expired' && (
-            <>
-              <ClockIcon size={13} />
-              <span>체험 종료</span>
-            </>
-          )}
-          {status === 'subscribed' && (
-            <>
-              <CrownIcon size={13} />
-              <span>구독 중</span>
-            </>
-          )}
-        </button>
+        {signedIn ? (
+          <>
+            <span className="top-user">{account.name}님</span>
+            <button
+              type="button"
+              className={`status-chip status-${status}`}
+              onClick={onStatusClick}
+              aria-label="이용 상태 · 요금제 보기"
+            >
+              {status === 'trial_active' && (
+                <>
+                  <ClockIcon size={13} />
+                  <span>무료 체험 중</span>
+                </>
+              )}
+              {status === 'trial_expired' && (
+                <>
+                  <ClockIcon size={13} />
+                  <span>체험 종료</span>
+                </>
+              )}
+              {status === 'subscribed' && (
+                <>
+                  <CrownIcon size={13} />
+                  <span>구독 중</span>
+                </>
+              )}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="topbar-login" onClick={onLogin}>
+              로그인
+            </button>
+            <button type="button" className="topbar-signup" onClick={onSignup}>
+              회원가입
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

@@ -36,12 +36,16 @@ import {
   canViewStores,
   clearToGuest,
   deriveStatus,
+  findStoredAccount,
   getTrialRemainingMs,
   loadAccessRecord,
+  loginWithSavedAccount,
+  registerStoredAccount,
   resetAllLocalData,
   saveAccessRecord,
   signupWithTrial,
   simulateReferralInvite,
+  syncStoredAccount,
 } from './lib/access';
 import { loadFavorites, saveFavorites } from './lib/favorites';
 import { loadChanges, loadChangesSummary } from './lib/changes';
@@ -80,7 +84,7 @@ import { MessagesScreen } from './components/MessagesScreen';
 import { JobsScreen } from './components/JobsScreen';
 import { AccountScreen } from './components/AccountScreen';
 import { StoreDetailSheet } from './components/StoreDetailSheet';
-import { SignupModal } from './components/SignupModal';
+import { SignupModal, type AuthTab } from './components/SignupModal';
 import { TrialExpiredModal } from './components/TrialExpiredModal';
 import { PlanNoticeModal } from './components/PlanNoticeModal';
 
@@ -102,6 +106,7 @@ export default function App() {
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
   const [accountView, setAccountView] = useState<AccountView>('home');
   const [signupOpen, setSignupOpen] = useState(false);
+  const [authTab, setAuthTab] = useState<AuthTab>('signup');
   const [expiredOpen, setExpiredOpen] = useState(false);
   const [planNoticeId, setPlanNoticeId] = useState<PlanId | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -306,6 +311,8 @@ export default function App() {
 
   const commitAccess = useCallback((next: AccessRecord, message?: string) => {
     saveAccessRecord(next);
+    // 로그인된 가입 계정이면 최신 접근 기록을 pcline:accounts:v1 스냅샷에도 반영 (로그아웃 후 재로그인 시 복원)
+    if (next.account && !next.account.demo) syncStoredAccount(next);
     setAccess(next);
     setNowMs(Date.now());
     if (message) showToast(message);
@@ -332,11 +339,24 @@ export default function App() {
     [points, pointLedger, showToast],
   );
 
-  // ── 회원가입 / 무료 체험 ───────────────────────────────────────────
+  // ── 회원가입 / 로그인 / 로그아웃 / 무료 체험 ─────────────────────────
   const handleSignupSubmit = useCallback(
-    (input: { email: string; name: string; referralCode?: string }) => {
-      const result = signupWithTrial(access, input, Date.now());
+    (input: { email: string; name: string; password: string; referralCode?: string }) => {
+      if (findStoredAccount(input.email)) {
+        return { ok: false as const, error: '이미 가입된 이메일이에요. 로그인 탭에서 로그인해 주세요.' };
+      }
+      const result = signupWithTrial(
+        access,
+        { email: input.email, name: input.name, referralCode: input.referralCode },
+        Date.now(),
+      );
       if (!result.ok) return { ok: false as const, error: result.error };
+      registerStoredAccount({
+        email: input.email,
+        name: input.name,
+        password: input.password,
+        record: result.record,
+      });
       commitAccess(result.record);
       setSignupOpen(false);
       setExpiredOpen(false);
@@ -354,6 +374,29 @@ export default function App() {
     [access, commitAccess, grantPoints, showToast],
   );
 
+  const handleLoginSubmit = useCallback(
+    (input: { email: string; password: string }) => {
+      const result = loginWithSavedAccount(access, input);
+      if (!result.ok) return { ok: false as const, error: result.error };
+      commitAccess(result.record);
+      setSignupOpen(false);
+      setExpiredOpen(false);
+      showToast(`${result.record.account?.name ?? ''}님, 로그인되었습니다.`);
+      return { ok: true as const };
+    },
+    [access, commitAccess, showToast],
+  );
+
+  const handleLogout = useCallback(() => {
+    // 저장된 계정(pcline:accounts:v1)·찜·포인트는 그대로 두고 현재 세션만 비회원으로 되돌린다
+    commitAccess(clearToGuest(access), '로그아웃되었습니다.');
+    setAccountView('home');
+    setSelectedStoreId(null);
+    setSignupOpen(false);
+    setExpiredOpen(false);
+    setPlanNoticeId(null);
+  }, [access, commitAccess]);
+
   // ── 탭 이동 / 모달 ────────────────────────────────────────────────
   const handleOpenPlans = useCallback((planId?: PlanId) => {
     setTab('account');
@@ -369,6 +412,13 @@ export default function App() {
 
   const handleOpenSignup = useCallback(() => {
     setExpiredOpen(false);
+    setAuthTab('signup');
+    setSignupOpen(true);
+  }, []);
+
+  const handleOpenLogin = useCallback(() => {
+    setExpiredOpen(false);
+    setAuthTab('login');
     setSignupOpen(true);
   }, []);
 
@@ -820,6 +870,8 @@ export default function App() {
             setAccountView('home');
             setTab('account');
           }}
+          onLogin={handleOpenLogin}
+          onSignup={handleOpenSignup}
         />
         {status === 'trial_active' ? (
           <TrialBar remainingMs={remainingMs} onOpenPlans={() => handleOpenPlans()} />
@@ -930,6 +982,7 @@ export default function App() {
               onSimulateReferral={handleSimulateReferral}
               onOpenSignup={handleOpenSignup}
               onOpenPlans={() => handleOpenPlans()}
+              onLogout={handleLogout}
               onSelectStore={handleSelectStore}
               onRemoveFavorite={handleRemoveFavorite}
               onGoMap={() => {
@@ -944,7 +997,10 @@ export default function App() {
               onDemoStartTrial={handleDemoStartTrial}
               onDemoTenSeconds={handleDemoTenSeconds}
               onDemoSubscriber={handleDemoSubscriber}
-              onDemoSignupModal={() => setSignupOpen(true)}
+              onDemoSignupModal={() => {
+                setAuthTab('signup');
+                setSignupOpen(true);
+              }}
               onDemoReset={handleDemoReset}
             />
           ) : null}
@@ -979,8 +1035,10 @@ export default function App() {
 
       {signupOpen ? (
         <SignupModal
+          initialTab={authTab}
           onClose={() => setSignupOpen(false)}
           onSubmit={handleSignupSubmit}
+          onLogin={handleLoginSubmit}
           noticeNewCount={changesSummary?.counts.new ?? null}
           noticeLatestDate={changesSummary?.meta.latest_license_date ?? null}
         />

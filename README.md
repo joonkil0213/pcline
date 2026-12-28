@@ -123,6 +123,11 @@ npm run data              # (선택) public/data/*.json 재생성
   - `trial_expires_at` (종료 시각 = 시작 + 30분)
   - `account`, `subscribed`, `planId`, `usedTrialEmails`(1계정 1회 기록)
 - 타이머는 500ms 마다 `Date.now()` 기준으로 남은 시간을 계산하며(탭 복귀·포커스 시 즉시 보정), **`00:00` 이 되면 자동으로 재잠금**되고 “30분 무료 체험이 종료되었어요” 모달(4개 요금제 포함)이 뜹니다. 열려 있던 검색 결과·상세 시트·필터는 즉시 닫힙니다.
+- **로그인 · 회원가입 · 로그아웃**:
+  - 비회원 헤더 우측에 `로그인`(외곽선) · `회원가입`(`#03A94D`) 버튼이 있고, 로그인하면 사용자 이름 + 상태 칩(`무료 체험 중` / `체험 종료` / `구독 중`)이 보입니다.
+  - 로그인·회원가입 모달은 `로그인 | 회원가입` 탭을 가집니다. 가입한 계정은 `pcline:accounts:v1`(정규화된 소문자 이메일 기준 배열)에 저장되며, 비밀번호는 평문이 아닌 계정별 salt 를 섞은 단방향 해시만 남깁니다(UX 미리보기용 — 실서비스는 Supabase Auth).
+  - 로그인하면 그 계정의 마지막 접근 기록(`AccessRecord` — 체험 시각·구독 플랜·추천인 코드·초대 수)을 그대로 복원합니다. 계정이 없거나 비밀번호가 다르면 `가입된 이메일이 없거나 비밀번호가 맞지 않습니다.` 를 보여 줍니다.
+  - `내정보` 메뉴 아래 조용한 `로그아웃` 버튼은 현재 세션만 비회원으로 되돌리고 저장된 계정·찜·포인트는 유지합니다.
 - 찜·메모는 `pcline:favorites:v1` 에 `{ [storeId]: { memo, savedAt, updatedAt } }` 로 저장됩니다 (`public.favorites` 테이블과 같은 형태).
 
 ### 확정 요금제 (`pcline/README.md` 와 동일)
@@ -267,7 +272,8 @@ python3 scripts/build_korea_outline.py   # 외곽선(선택)
 ## 8. 검증 · 테스트
 
 - `npm run build` → TypeScript 오류 0, Vite 빌드 성공 (`dist/assets/index-*.js` 약 263KB / gzip 82KB, CSS 약 44KB / gzip 9KB).
-- `npm test` → **36개 테스트 통과** (`access` · `app` · `kakao` · `features` · `changes` · `referral`):
+- `npm test` → **41개 테스트 통과** (`access` · `app` · `kakao` · `features` · `changes` · `referral` · `auth` · `ad-inquiry`):
+  - `src/test/auth.test.tsx` — `pcline:accounts:v1` salted 해시 저장(평문 비밀번호 미저장), 오답·미가입 이메일 거절, 정답 로그인 시 체험·구독 상태·추천인 코드 복원, 회원가입 → 로그아웃(비회원 헤더 `로그인`/`회원가입`) → 오답 오류 → 정답 로그인 화면 흐름.
   - `src/test/access.test.ts` — 확정 요금제 값, 카운트다운/전화번호 포맷, 상태 머신 전이(guest→trial_active→trial_expired→subscribed), 1계정 1회, 10초 남기기, localStorage `trial_started_at`/`trial_expires_at` 왕복, 데이터 자산 개수·필터·검색(18,647 / 18,069 / 230 시군구 / 경기 4,877 / 평택시 585·좌표 553 등).
   - `src/test/app.test.tsx` — 잠금 화면 배지 16개·매장명 비노출·매장 JSON 미요청, 회원가입 검증→30분 카운트다운→미리보기 지도 드릴다운(경기 4,877 → 평택시 585 → 핀 553)→상세→찜·메모, 검색 상세 링크, 새로고침 시 타이머 유지, 플랜 모달·데모 컨트롤·구독 잠금 해제 토글, 00:00 자동 재잠금·만료 모달, 만료 기록 새로고침.
   - `src/test/kakao.test.tsx` — 가짜 카카오 SDK로 `MarkerClusterer` 옵션(`averageCenter`, `minLevel: 6`, `calculator`, 커스텀 스타일 4단계), 18,069개 마커 등록, 마커 클릭, 필터 시 4,710/553개로 교체, 전체 복원, `panTo` 포커스, 잠금 시 마커 제거·드래그/줌 비활성화 검증.

@@ -34,6 +34,7 @@ interface AccountScreenProps {
   onSimulateReferral: () => void;
   onOpenSignup: () => void;
   onOpenPlans: () => void;
+  onLogout: () => void;
   onSelectStore: (store: Store) => void;
   onRemoveFavorite: (id: string) => void;
   onGoMap: () => void;
@@ -79,6 +80,7 @@ export function AccountScreen({
   onSimulateReferral,
   onOpenSignup,
   onOpenPlans,
+  onLogout,
   onSelectStore,
   onRemoveFavorite,
   onGoMap,
@@ -386,6 +388,12 @@ export function AccountScreen({
             <ChevronRightIcon size={17} className="acct-chev" />
           </button>
         </nav>
+
+        {account ? (
+          <button type="button" className="acct-logout" onClick={onLogout}>
+            로그아웃
+          </button>
+        ) : null}
 
         <div className="acct-preview" aria-label="미리보기 상태 전환">
           <span className="acct-preview-label">미리보기 상태 전환</span>

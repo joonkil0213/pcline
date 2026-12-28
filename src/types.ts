@@ -148,6 +148,22 @@ export interface AccessRecord {
   referralCount: number;
 }
 
+/** pcline:accounts:v1 에 저장되는 가입 계정 — 정규화(소문자·trim) 이메일이 키이고, 비밀번호는 salted 해시만 남긴다 */
+export interface StoredAccount {
+  /** 정규화(소문자·trim) 이메일 */
+  email: string;
+  name: string;
+  /** 데모용 salted 해시 — 평문 비밀번호는 저장하지 않는다 (실서비스 인증은 서버에서) */
+  passwordHash: string;
+  passwordSalt: string;
+  accountId: string;
+  createdAt: string;
+  demo: boolean;
+  /** 마지막으로 알려진 접근 상태(체험·구독·추천인 코드·초대 수) — 로그인 시 그대로 복원 */
+  record: AccessRecord;
+  updatedAt: string;
+}
+
 export interface FavoriteEntry {
   memo: string;
   savedAt: string;
