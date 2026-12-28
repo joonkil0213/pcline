@@ -5127,6 +5127,257 @@ svg {
   }
 }
 
+/* ───────────────────────── 지도 탭 · 세그먼트 · 스포트라이트 ───────────────────────── */
+
+.map-tab {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-tab-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+}
+
+.segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.segmented-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.changes-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.changes-shortcut:hover {
+  background: var(--surface-tint);
+}
+
+.changes-shortcut.is-locked {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.changes-shortcut-count {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.changes-shortcut.is-locked .changes-shortcut-count {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+.map-tab-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.map-spotlight {
+  position: absolute;
+  z-index: 30;
+  left: 12px;
+  right: 12px;
+  top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.98);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgba(25, 31, 40, 0.12);
+}
+
+.map-spotlight.is-change {
+  border-left-color: var(--ink);
+}
+
+.map-spotlight-badge {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.map-spotlight.is-change .map-spotlight-badge {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.map-spotlight-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.map-spotlight-text strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-spotlight-text small {
+  font-size: 10.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-spotlight-close {
+  color: var(--muted);
+}
+
+.fb-pins {
+  pointer-events: auto;
+}
+
+.fb-bubble-sido {
+  background: var(--brand);
+}
+
+/* ───────────────────────── 폼 포인트 요약 · 기타 보완 ───────────────────────── */
+
+.point-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-tint);
+}
+
+.point-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.point-summary span {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.point-summary strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.point-summary strong.is-cost {
+  color: #c92a2a;
+}
+
+.point-summary strong.is-ok {
+  color: var(--brand-hover);
+}
+
+.point-summary strong.is-short {
+  color: var(--red);
+}
+
+.board-section {
+  margin-bottom: 8px;
+}
+
+.plans-section {
+  margin-top: 4px;
+}
+
+.points-section {
+  display: block;
+}
+
+.account-plans .section-head {
+  margin-top: 2px;
+}
+
+.job-inquire-btn {
+  flex: none;
+}
+
+@media (min-width: 960px) {
+  .map-tab-bar {
+    padding: 9px 20px;
+  }
+
+  .map-spotlight {
+    left: auto;
+    right: 14px;
+    top: 14px;
+    width: min(360px, calc(100% - 400px));
+  }
+}
+
 /* 유틸 */
 .sr-only {
   position: absolute;
