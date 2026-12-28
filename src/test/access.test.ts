@@ -19,13 +19,17 @@ import { PLANS } from '../lib/constants';
 import type { Store } from '../types';
 
 describe('확정 요금제', () => {
-  it('1·3·6·12개월 4개 플랜이 README 가격과 일치한다', () => {
-    expect(PLANS.map((p) => [p.months, p.price, p.monthly, p.discountPct])).toEqual([
-      [1, 99000, 99000, 0],
-      [3, 267000, 89000, 10],
-      [6, 462000, 77000, 22],
-      [12, 780000, 65000, 34],
+  it('1일·7일 단기권과 1·3·6·12개월 정기권 6개 플랜이 가격표와 일치한다', () => {
+    expect(PLANS.map((p) => [p.id, p.label, p.price, p.perPrice, p.perUnit])).toEqual([
+      ['d1', '1일권', 13900, 13900, '일'],
+      ['d7', '7일권', 49000, 7000, '일'],
+      ['m1', '1개월권', 99000, 3300, '일'],
+      ['m3', '3개월권', 267000, 89000, '월'],
+      ['m6', '6개월권', 462000, 77000, '월'],
+      ['m12', '12개월권', 780000, 65000, '월'],
     ]);
+    expect(formatWon(13900)).toBe('₩13,900');
+    expect(formatWon(49000)).toBe('₩49,000');
     expect(formatWon(99000)).toBe('₩99,000');
     expect(formatWon(780000)).toBe('₩780,000');
   });

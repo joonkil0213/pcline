@@ -21,7 +21,6 @@ function seedAccess(overrides: Partial<AccessRecord> = {}): AccessRecord {
     referralCode: 'PCL-TEST',
     referredBy: null,
     referralCount: 0,
-    bonusMapUntil: null,
     ...overrides,
   };
   window.localStorage.setItem('pcline:access:v1', JSON.stringify(record));
@@ -74,12 +73,11 @@ describe('직거래 매매 — 비회원 열람 · 필터 · 상세 · 지도 �
     render(<App />);
     fireEvent.click(navButton(/^매매/));
 
-    await screen.findByText('수원 인계동 1층 깔끔 매장 (급매)');
+    await screen.findByText('수원 인계동 1층 일반PC 급매');
     const martPage = document.querySelector('.market-page') as HTMLElement;
-    expect(martPage.textContent).toContain('권 1,200만');
-    expect(martPage.textContent).toContain('월 90만');
-    expect(martPage.textContent).toContain('보 1,000만');
-    expect(martPage.textContent).toContain('PC 22대');
+    expect(martPage.textContent).toContain('권리금 1,200만');
+    expect(martPage.textContent).toContain('보 1,000 / 월 90');
+    expect(martPage.textContent).toContain('22대');
     expect(martPage.textContent).toContain('22평');
     expect(martPage.textContent).toContain('일반 PC방');
     expect(martPage.textContent).toContain('성인 PC방');
@@ -88,24 +86,24 @@ describe('직거래 매매 — 비회원 열람 · 필터 · 상세 · 지도 �
     const filters = screen.getByRole('group', { name: '매물 필터' });
     // 급매 필터
     fireEvent.click(within(filters).getByRole('button', { name: '급매' }));
-    expect(document.body.textContent).toContain('수원 인계동 1층 깔끔 매장 (급매)');
+    expect(document.body.textContent).toContain('수원 인계동 1층 일반PC 급매');
     expect(document.body.textContent).not.toContain('오산 궐동 성인피시방 팝니다');
 
     // 성인 PC방 필터
     fireEvent.click(within(filters).getByRole('button', { name: '성인 PC방' }));
     expect(document.body.textContent).toContain('오산 궐동 성인피시방 팝니다');
-    expect(document.body.textContent).not.toContain('수원 인계동 1층 깔끔 매장 (급매)');
+    expect(document.body.textContent).not.toContain('수원 인계동 1층 일반PC 급매');
 
     // 전체 + 검색
     fireEvent.click(within(filters).getByRole('button', { name: '전체' }));
     const search = screen.getByLabelText('매물 제목·지역 검색');
     fireEvent.change(search, { target: { value: '양산' } });
     expect(document.body.textContent).toContain('양산 평산동 신규 PC');
-    expect(document.body.textContent).not.toContain('수원 인계동 1층 깔끔 매장 (급매)');
+    expect(document.body.textContent).not.toContain('수원 인계동 1층 일반PC 급매');
     fireEvent.click(screen.getByRole('button', { name: '매물 검색어 지우기' }));
 
     // 상세 시트
-    clickListingMain('수원 인계동 1층 깔끔 매장');
+    clickListingMain('수원 인계동 1층 일반PC 급매');
     await waitFor(() => expect(document.querySelector('.listing-sheet')).not.toBeNull());
     const sheet = document.querySelector('.listing-sheet') as HTMLElement;
     expect(sheet.textContent).toContain('권리금');
@@ -159,7 +157,7 @@ describe('직거래 매매 — 비회원 열람 · 필터 · 상세 · 지도 �
   it('매물 등록 모달로 새 매물을 로컬 저장하고, 찜한 매물이 내정보에 보인다', async () => {
     render(<App />);
     fireEvent.click(navButton(/^매매/));
-    await screen.findByText('수원 인계동 1층 깔끔 매장 (급매)');
+    await screen.findByText('수원 인계동 1층 일반PC 급매');
 
     fireEvent.click(screen.getByRole('button', { name: '매물 등록' }));
     const dialog = await screen.findByRole('dialog');
@@ -200,11 +198,12 @@ describe('직거래 매매 — 비회원 열람 · 필터 · 상세 · 지도 �
     expect(favIds).toHaveLength(1);
 
     fireEvent.click(navButton(/^내정보/));
+    fireEvent.click(screen.getByRole('button', { name: /관심 매장 · 찜한 매물/ }));
     await waitFor(() => expect(document.body.textContent).toContain('찜한 매매 매물'));
     const favSection = screen.getByRole('region', { name: '찜한 매매 매물' });
     expect(favSection.textContent).toContain('테스트 매물 인계동');
-    expect(favSection.textContent).toContain('권 1,300만');
-    expect(favSection.textContent).toContain('월 85만');
+    expect(favSection.textContent).toContain('권리금 1,300만');
+    expect(favSection.textContent).toContain('보 1,000 / 월 85');
   });
 });
 
@@ -255,10 +254,10 @@ describe('게시판 · 쪽지', () => {
   it('매물 1:1 쪽지 문의로 스레드를 열고 메시지를 로컬 저장한다', async () => {
     render(<App />);
     fireEvent.click(navButton(/^매매/));
-    await screen.findByText('수원 인계동 1층 깔끔 매장 (급매)');
+    await screen.findByText('수원 인계동 1층 일반PC 급매');
 
     // 새 스레드가 만들어지는 매물
-    clickListingMain('수원 인계동 1층 깔끔 매장');
+    clickListingMain('수원 인계동 1층 일반PC 급매');
     const sheet = await waitFor(() => {
       const el = document.querySelector('.listing-sheet') as HTMLElement | null;
       if (!el) throw new Error('listing sheet not ready');
@@ -267,7 +266,7 @@ describe('게시판 · 쪽지', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: '1:1 쪽지 문의' }));
 
     await waitFor(() => expect(document.querySelector('.chat-thread')).not.toBeNull());
-    expect(document.querySelector('.chat-head-title')?.textContent).toContain('수원 인계동 1층 깔끔 매장 (급매)');
+    expect(document.querySelector('.chat-head-title')?.textContent).toContain('수원 인계동 1층 일반PC 급매');
     expect(document.body.textContent).toContain('아직 주고받은 쪽지가 없어요');
 
     const input = screen.getByLabelText('쪽지 내용 입력');
@@ -279,13 +278,13 @@ describe('게시판 · 쪽지', () => {
       listingTitle: string;
       messages: Array<{ fromMe: boolean; text: string }>;
     }>;
-    const thread = convs.find((c) => c.listingTitle === '수원 인계동 1층 깔끔 매장 (급매)');
+    const thread = convs.find((c) => c.listingTitle === '수원 인계동 1층 일반PC 급매');
     expect(thread?.messages.some((m) => m.fromMe && m.text === '권리금 협의 가능한가요?')).toBe(true);
 
     // 쪽지 목록으로 → 대화 목록에 표시
     fireEvent.click(screen.getByRole('button', { name: '쪽지 목록으로' }));
     await waitFor(() => expect(document.querySelectorAll('.thread-item').length).toBe(2));
-    expect(document.body.textContent).toContain('수원 인계동 1층 깔끔 매장 (급매)');
+    expect(document.body.textContent).toContain('수원 인계동 1층 일반PC 급매');
     expect(document.body.textContent).toContain('오산 궐동 성인피시방 팝니다');
 
     // 기존 시드 스레드 문의 (오산) — 판매자 인사말이 보임
@@ -355,7 +354,7 @@ describe('구인구직 · 데모 포인트', () => {
     expect(window.localStorage.getItem('pcline:points:v1')).toBeNull();
     expect(document.querySelector('.points-chip')?.textContent).toContain('5,000P');
 
-    fireEvent.click(screen.getByRole('button', { name: '글 올리기' }));
+    fireEvent.click(screen.getByRole('button', { name: '글쓰기' }));
     let dialog = await screen.findByRole('dialog');
 
     // 기본: 구인 3,000P → 잔액 2,000P
@@ -391,8 +390,9 @@ describe('구인구직 · 데모 포인트', () => {
     expect(firstJobTitle).toBe('테스트 구직 글 (주말 알바 가능)');
     expect(document.querySelector('.job-card .job-highlight-badge')?.textContent).toBe('상단 강조');
 
-    // 내정보: 보유 포인트 · 최근 내역 · 충전 패키지(1,000P 단위 보너스)
+    // 내정보 > 포인트 충전 · 내역: 보유 포인트 · 최근 내역 · 충전 패키지(1,000P 단위 보너스)
     fireEvent.click(navButton(/^내정보/));
+    fireEvent.click(screen.getByRole('button', { name: /포인트 충전 · 내역/ }));
     const pointsSection = await waitFor(() => screen.getByRole('region', { name: '포인트 충전' }));
     expect(pointsSection.textContent).toContain('2,000P');
     expect(pointsSection.textContent).toContain('구직 글 등록');
@@ -404,10 +404,10 @@ describe('구인구직 · 데모 포인트', () => {
     expect(pointsSection.textContent).toContain('보너스 4,000P (13%)');
     expect(pointsSection.textContent).toContain('보너스 8,000P (16%)');
     expect(pointsSection.textContent).toContain('BEST');
-    expect(pointsSection.textContent).toContain('데모 충전 (실결제 연동 전 테스트)');
+    expect(pointsSection.textContent).toContain('충전하기');
 
-    // 데모 충전 100,000원 → +120,000P
-    fireEvent.click(within(pointsSection).getByRole('button', { name: /데모 충전 100,000원 → 120,000P/ }));
+    // 100,000원 충전 → +120,000P
+    fireEvent.click(within(pointsSection).getByRole('button', { name: /100,000원 충전 → 120,000P/ }));
     await waitFor(() => expect(window.localStorage.getItem('pcline:points:v1')).toBe('122000'));
     expect(pointsSection.textContent).toContain('122,000P');
     expect(pointsSection.textContent).toContain('+120,000P');
@@ -418,17 +418,17 @@ describe('구인구직 · 데모 포인트', () => {
     cleanup();
     render(<App />);
     fireEvent.click(navButton(/^구인구직/));
-    fireEvent.click(await screen.findByRole('button', { name: '글 올리기' }));
+    fireEvent.click(await screen.findByRole('button', { name: '글쓰기' }));
     dialog = await screen.findByRole('dialog');
 
     // 구인 3,000P > 2,000P → 부족 안내 + 제출 비활성화 + 충전 패키지
     expect(dialog.textContent).toContain('포인트가 부족해요');
     const submit = within(dialog).getByRole('button', { name: '3,000P 차감하고 등록하기' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
-    expect(within(dialog).getByRole('group', { name: '데모 포인트 충전 패키지' }).textContent).toContain('120,000P');
+    expect(within(dialog).getByRole('group', { name: '포인트 충전 패키지' }).textContent).toContain('120,000P');
 
     // 부족 안내 안의 10,000원 패키지 → +11,000P
-    fireEvent.click(within(dialog).getByRole('button', { name: '데모 충전 10,000원 11,000P' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '10,000원 충전 11,000P' }));
     await waitFor(() => expect(window.localStorage.getItem('pcline:points:v1')).toBe('13000'));
     await waitFor(() => {
       const btn = within(dialog).getByRole('button', { name: '3,000P 차감하고 등록하기' }) as HTMLButtonElement;

@@ -10,6 +10,9 @@ export type TabKey = 'map' | 'market' | 'jobs' | 'board' | 'messages' | 'account
 /** 지도 탭 안의 `지도 / 목록` 세그먼트 전환 */
 export type MapSubView = 'map' | 'list';
 
+/** 내정보 탭의 기본 화면과 하위 화면 */
+export type AccountView = 'home' | 'plan' | 'points' | 'referral' | 'favorites';
+
 export interface Store {
   id: string;
   name: string;
@@ -141,10 +144,8 @@ export interface AccessRecord {
   referralCode: string | null;
   /** 가입 시 입력한 추천인 코드 (1회만 · nullable) */
   referredBy: string | null;
-  /** 내가 초대한 완료 인원 (데모 시뮬레이션 포함) */
+  /** 내가 초대한 완료 인원 (초대 1명당 5,000P 지급) */
   referralCount: number;
-  /** 추천인 혜택 지도 이용 만료 시각 (ISO 8601 · +3일) */
-  bonusMapUntil: string | null;
 }
 
 export interface FavoriteEntry {
@@ -162,18 +163,25 @@ export interface FilterState {
   query: string;
 }
 
-export type PlanId = 'm1' | 'm3' | 'm6' | 'm12';
+export type PlanId = 'd1' | 'd7' | 'm1' | 'm3' | 'm6' | 'm12';
 
 export interface Plan {
   id: PlanId;
-  months: number;
+  /** short = 1일권·7일권 / monthly = 1·3·6·12개월권 */
+  group: 'short' | 'monthly';
+  /** 일권이면 일수(1·7), 개월권이면 개월 수(1·3·6·12) */
+  duration: number;
+  /** 기간 단위 */
+  unit: '일' | '개월';
   price: number;
-  monthly: number;
+  /** 단위 기간당 환산 요금 (예: 일 7,000원 · 월 89,000원) */
+  perPrice: number;
+  perUnit: '일' | '월';
   discountPct: number;
   label: string;
   badge: string | null;
   featured: boolean;
-  /** 정가(월 99,000원 × 개월) 대비 절약 금액 */
+  /** 정가 대비 절약 금액 */
   saving: number;
   tagline: string;
 }

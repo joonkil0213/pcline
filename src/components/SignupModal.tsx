@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { REFERRAL_CODE_RE } from '../lib/access';
-import { REFERRAL_BONUS_DAYS } from '../lib/constants';
-import { AlertIcon, SparklesIcon, XIcon } from './Icons';
+import { REFERRAL_BONUS_POINTS } from '../lib/constants';
+import { formatNumber } from '../lib/format';
+import { AlertIcon, XIcon } from './Icons';
 
 interface SignupModalProps {
   onClose: () => void;
   onSubmit: (input: { email: string; name: string; referralCode?: string }) => { ok: true } | { ok: false; error: string };
-  onQuickDemo: () => { ok: true } | { ok: false; error: string };
   /** 공개 집계 요약의 최근 신규 인허가 건수 (매장명·주소 없음) */
   noticeNewCount?: number | null;
   noticeLatestDate?: string | null;
@@ -21,17 +21,8 @@ interface FieldErrors {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * 경량 회원가입 모달.
- * 가입 완료 즉시 30분 무료 체험이 시작된다. (현재는 Supabase 연동 전 데모 저장 = localStorage)
- */
-export function SignupModal({
-  onClose,
-  onSubmit,
-  onQuickDemo,
-  noticeNewCount,
-  noticeLatestDate,
-}: SignupModalProps) {
+/** 회원가입 모달 — 가입 완료 즉시 30분 무료 체험이 시작된다. */
+export function SignupModal({ onClose, onSubmit, noticeNewCount, noticeLatestDate }: SignupModalProps) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -76,11 +67,7 @@ export function SignupModal({
     if (!result.ok) setFormError(result.error);
   };
 
-  const handleQuick = () => {
-    setFormError('');
-    const result = onQuickDemo();
-    if (!result.ok) setFormError(result.error);
-  };
+  const bonusText = `${formatNumber(REFERRAL_BONUS_POINTS)}P`;
 
   return (
     <div className="modal-root" role="dialog" aria-modal="true" aria-labelledby="signup-title">
@@ -90,18 +77,15 @@ export function SignupModal({
           <XIcon size={20} />
         </button>
 
-        <div className="modal-badge emerald">
-          <SparklesIcon size={22} />
-        </div>
         <p className="eyebrow">30분 무료 체험</p>
         <h2 id="signup-title">회원가입하고 30분 무료로 보기</h2>
         <p className="modal-desc">
-          가입 즉시 30분 카운트다운이 시작돼요. 30분 동안 전국 18,069개 매장 핀·검색·상세·찜·메모를 모두 써 볼 수 있어요.
+          가입 즉시 30분 카운트다운이 시작됩니다. 30분 동안 전국 18,069개 매장 핀·검색·상세·찜·메모를 모두 써 볼 수 있어요.
         </p>
 
-        <div className="signup-notice" role="note" aria-label="공지 하이라이트">
+        <div className="signup-notice" role="note" aria-label="공지 요약">
           <p>
-            📢 <strong>신규 인허가 {noticeNewCount ?? 0}곳 · 상호변경 자동 업데이트!</strong> 지금 가입하시면 30분 동안 전국
+            <strong>신규 인허가 {noticeNewCount ?? 0}곳 · 상호변경 자동 업데이트</strong> — 지금 가입하시면 30분 동안 전국
             18,647곳 지도와 변동 공지를 무료로 보실 수 있어요.
             {noticeLatestDate ? <span className="signup-notice-date"> ({noticeLatestDate} 기준)</span> : null}
           </p>
@@ -157,7 +141,7 @@ export function SignupModal({
           <div className="field referral-field">
             <div className="referral-label-row">
               <label htmlFor="signup-referral">추천인 코드 (선택)</label>
-              <span className="referral-green-pill">🎁 입력 시 나도 친구도 지도 {REFERRAL_BONUS_DAYS}일 무료!</span>
+              <span className="referral-points-note">입력 시 양쪽 {bonusText} 지급</span>
             </div>
             <input
               id="signup-referral"
@@ -171,10 +155,6 @@ export function SignupModal({
               aria-invalid={Boolean(errors.referral)}
             />
             {errors.referral ? <p className="field-error">{errors.referral}</p> : null}
-            <p className="field-hint">
-              ※ 데모 환경에서는 PCL-XXXX 형식의 아무 코드나 입력하면 +{REFERRAL_BONUS_DAYS}일 체험이 적용돼요. (실서비스는 서버에서
-              1회만 검증)
-            </p>
           </div>
 
           {formError ? (
@@ -189,17 +169,7 @@ export function SignupModal({
           </button>
         </form>
 
-        <div className="divider">
-          <span>또는</span>
-        </div>
-
-        <button type="button" className="btn btn-secondary btn-block" onClick={handleQuick}>
-          데모 간편 가입으로 바로 시작
-        </button>
-
-        <p className="modal-fineprint">
-          무료 체험은 1계정 1회 30분 · 지금은 Supabase 연동 전 데모 저장(localStorage)이라 이 브라우저에만 기록돼요.
-        </p>
+        <p className="modal-fineprint">무료 체험은 1계정 1회 30분 제공됩니다.</p>
       </div>
     </div>
   );

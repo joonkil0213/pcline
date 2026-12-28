@@ -58,11 +58,10 @@ export function JobsScreen({
       <div className="page-inner jobs-page">
         <div className="page-head-row">
           <header className="page-head">
-            <p className="eyebrow">구인구직 · PC방 일자리</p>
+            <p className="eyebrow">PC방 일자리</p>
             <h1>구인구직</h1>
             <p className="page-sub">
-              PC방 알바 · 매니저·점장 구인구직 <strong>{formatNumber(jobs.length)}</strong>건 · 화면 확인용 샘플 데이터를
-              포함해요. 글 등록은 포인트가 차감돼요.
+              구인구직 <strong>{formatNumber(jobs.length)}</strong>건
             </p>
           </header>
           <div className="job-head-actions">
@@ -70,15 +69,15 @@ export function JobsScreen({
               보유 <strong>{formatNumber(points)}P</strong>
             </span>
             <button type="button" className="btn btn-primary" onClick={() => setFormOpen(true)}>
-              <PlusIcon size={17} />
-              글 올리기
+              <PlusIcon size={16} />
+              글쓰기
             </button>
           </div>
         </div>
 
         <div className="market-tools">
           <div className="search-box market-search">
-            <SearchIcon size={18} className="search-icon" />
+            <SearchIcon size={17} className="search-icon" />
             <input
               type="search"
               inputMode="search"
@@ -90,7 +89,7 @@ export function JobsScreen({
             />
             {query ? (
               <button type="button" className="icon-btn search-clear" onClick={() => setQuery('')} aria-label="구인구직 검색어 지우기">
-                <XIcon size={16} />
+                <XIcon size={15} />
               </button>
             ) : null}
           </div>
@@ -146,17 +145,17 @@ export function JobsScreen({
                 <h3 className="job-title">{job.title}</h3>
 
                 <div className="job-facts">
-                  <span className="job-fact">
-                    <PinIcon size={13} />
-                    {job.region}
-                  </span>
                   <span className="job-pay">{formatPay(job.pay, job.payUnit)}</span>
                   <span className="job-fact">
-                    <ClockIcon size={13} />
+                    <PinIcon size={12} />
+                    {job.region}
+                  </span>
+                  <span className="job-fact">
+                    <ClockIcon size={12} />
                     {job.schedule || '시간 협의'}
                   </span>
                   <span className="job-fact">
-                    <MailIcon size={13} />
+                    <MailIcon size={12} />
                     {job.contactMethod || '쪽지 문의'}
                   </span>
                 </div>
@@ -167,12 +166,12 @@ export function JobsScreen({
                   <span className="job-author">{job.author}</span>
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-secondary btn-sm job-inquire-btn"
                     onClick={() => onInquireJob(job)}
                     aria-label={`${job.title} 1:1 쪽지 지원/문의`}
                   >
-                    <MailIcon size={14} />
-                    1:1 쪽지 지원/문의
+                    <MailIcon size={13} />
+                    쪽지 지원
                   </button>
                 </div>
               </article>
@@ -181,8 +180,7 @@ export function JobsScreen({
         )}
 
         <p className="job-legal-note">
-          ※ 실제 유료 직업정보제공 서비스를 운영할 때는 「직업안정법」상 직업정보제공사업 신고 등 관련 법령 확인이 필요해요.
-          지금은 화면 확인용 샘플 데이터와 데모 포인트로 동작합니다.
+          ※ 직업정보제공사업 신고 등 유료 직업정보제공 서비스는 「직업안정법」상 관련 법령 확인이 필요합니다.
         </p>
       </div>
 
@@ -257,14 +255,13 @@ function JobFormModal({
   const changeKind = (next: JobKind) => {
     setKind(next);
     setPay(DEFAULT_PAY[next]);
-    if (next === '구인') setPayUnit('시급');
-    else setPayUnit('시급');
+    setPayUnit('시급');
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (insufficient) {
-      setError('포인트가 부족해요. 아래 데모 충전으로 포인트를 채워 주세요.');
+      setError('포인트가 부족해요. 아래에서 포인트를 충전해 주세요.');
       return;
     }
     if (!title.trim()) {
@@ -296,17 +293,17 @@ function JobFormModal({
 
   return (
     <div className="modal-root" role="dialog" aria-modal="true" aria-labelledby="job-form-title">
-      <button type="button" className="modal-backdrop" aria-label="글 올리기 닫기" onClick={onClose} />
+      <button type="button" className="modal-backdrop" aria-label="글쓰기 닫기" onClick={onClose} />
       <div className="modal-card job-form-card">
         <button type="button" className="icon-btn modal-close" onClick={onClose} aria-label="닫기">
           <XIcon size={20} />
         </button>
 
         <p className="eyebrow">구인구직 · 포인트 차감 등록</p>
-        <h2 id="job-form-title">+ 글 올리기</h2>
+        <h2 id="job-form-title">+ 글쓰기</h2>
         <p className="modal-desc">
           구인 <strong>{formatNumber(3000)}P</strong> · 구직 <strong>{formatNumber(1000)}P</strong> · 상단 강조 추가{' '}
-          <strong>+{formatNumber(JOB_HIGHLIGHT_EXTRA)}P</strong> (Supabase 연동 전 데모 포인트)
+          <strong>+{formatNumber(JOB_HIGHLIGHT_EXTRA)}P</strong>
         </p>
 
         <div className="point-summary" aria-label="포인트 계산">
@@ -446,9 +443,7 @@ function JobFormModal({
 
           <label className="check-row">
             <input type="checkbox" checked={highlighted} onChange={(e) => setHighlighted(e.target.checked)} />
-            <span>
-              상단 강조 (+{formatNumber(JOB_HIGHLIGHT_EXTRA)}P) — 목록 맨 위에 강조 표시
-            </span>
+            <span>상단 강조 (+{formatNumber(JOB_HIGHLIGHT_EXTRA)}P) — 목록 맨 위에 강조 표시</span>
           </label>
 
           {error ? (
@@ -461,17 +456,17 @@ function JobFormModal({
           {insufficient ? (
             <div className="point-insufficient" role="alert">
               <p className="point-insufficient-title">
-                <strong>포인트가 부족해요 → +10,000P 데모 충전</strong>
-                <span> ({formatNumber(cost - points)}P 더 필요해요)</span>
+                <strong>포인트가 부족해요</strong>
+                <span> · {formatNumber(cost - points)}P 더 필요해요</span>
               </p>
-              <div className="point-packages compact" role="group" aria-label="데모 포인트 충전 패키지">
+              <div className="point-packages compact" role="group" aria-label="포인트 충전 패키지">
                 {POINT_PACKAGES.map((pkg) => (
                   <button
                     key={pkg.id}
                     type="button"
                     className={`point-package compact${pkg.badge === 'BEST' ? ' is-best' : ''}`}
                     onClick={() => onChargePackage(pkg)}
-                    aria-label={`데모 충전 ${formatNumber(pkg.price)}원 ${formatNumber(pkg.total)}P`}
+                    aria-label={`${formatNumber(pkg.price)}원 충전 ${formatNumber(pkg.total)}P`}
                   >
                     <span className="pp-price">{formatNumber(pkg.price)}원</span>
                     <span className="pp-total">{formatNumber(pkg.total)}P</span>
@@ -482,11 +477,10 @@ function JobFormModal({
                 ))}
               </div>
               <p className="point-note">
-                데모 충전 (실결제 연동 전 테스트) · 실서비스에서는{' '}
+                충전한 포인트는 바로 잔액에 반영됩니다.{' '}
                 <button type="button" className="link-btn" onClick={onOpenAccount}>
-                  내정보 &gt; 포인트 충전
+                  내정보 &gt; 포인트 충전 · 내역
                 </button>
-                에서 충전해요.
               </p>
             </div>
           ) : null}
@@ -495,10 +489,6 @@ function JobFormModal({
             {formatNumber(cost)}P 차감하고 등록하기
           </button>
         </form>
-
-        <p className="modal-fineprint">
-          ※ Supabase 연동 전 데모 포인트(localStorage) · 등록한 글은 이 브라우저에만 저장돼요.
-        </p>
       </div>
     </div>
   );

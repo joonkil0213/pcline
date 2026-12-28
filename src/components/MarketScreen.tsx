@@ -75,22 +75,21 @@ export function MarketScreen({
       <div className="page-inner market-page">
         <div className="page-head-row">
           <header className="page-head">
-            <p className="eyebrow">직거래 · 매매</p>
-            <h1>피씨라인 매매</h1>
+            <p className="eyebrow">직거래</p>
+            <h1>매매</h1>
             <p className="page-sub">
-              전국 PC방 직거래 매물 <strong>{formatNumber(listings.length)}</strong>건 · 누구나 무료로 볼 수 있어요. 지도
-              위치 보기는 무료 체험 또는 구독 회원에게 열려요.
+              매매 <strong>{formatNumber(listings.length)}</strong>건
             </p>
           </header>
           <button type="button" className="btn btn-primary market-add-btn" onClick={() => setFormOpen(true)}>
-            <PlusIcon size={17} />
+            <PlusIcon size={16} />
             매물 등록
           </button>
         </div>
 
         <div className="market-tools">
           <div className="search-box market-search">
-            <SearchIcon size={18} className="search-icon" />
+            <SearchIcon size={17} className="search-icon" />
             <input
               type="search"
               inputMode="search"
@@ -102,7 +101,7 @@ export function MarketScreen({
             />
             {query ? (
               <button type="button" className="icon-btn search-clear" onClick={() => setQuery('')} aria-label="매물 검색어 지우기">
-                <XIcon size={16} />
+                <XIcon size={15} />
               </button>
             ) : null}
           </div>
@@ -116,7 +115,7 @@ export function MarketScreen({
                 onClick={() => setFilter(f.key)}
                 aria-pressed={filter === f.key}
               >
-                {f.key === 'favorite' ? <HeartIcon size={13} /> : null}
+                {f.key === 'favorite' ? <HeartIcon size={12} /> : null}
                 {f.label}
               </button>
             ))}
@@ -126,7 +125,7 @@ export function MarketScreen({
         {visible.length === 0 ? (
           <div className="empty-lock-card market-empty">
             <h2>조건에 맞는 매물이 없어요</h2>
-            <p>필터를 초기화하거나 검색어를 바꿔 보세요. 직접 등록한 매물은 이 브라우저에만 저장돼요.</p>
+            <p>필터를 초기화하거나 검색어를 바꿔 보세요.</p>
             {filter !== 'all' || query ? (
               <div className="empty-actions">
                 <button
@@ -151,7 +150,7 @@ export function MarketScreen({
                   <button type="button" className="listing-main" onClick={() => onOpenListing(x)}>
                     <span className="listing-top">
                       <span className="listing-badges">
-                        <span className="listing-badge">{x.region}</span>
+                        <span className="listing-badge region">{x.region}</span>
                         {x.pinned ? <span className="listing-badge pinned">고정</span> : null}
                         <span className={`listing-kind-badge kind-${x.kind}`}>{LISTING_KIND_LABEL[x.kind]}</span>
                         {x.urgent ? <span className="listing-badge urgent">급매</span> : null}
@@ -159,14 +158,14 @@ export function MarketScreen({
                     </span>
                     <span className="listing-title">{x.title}</span>
                     <span className="listing-price">
-                      <span className="c-green">권 {formatNumber(x.premium)}만</span>
-                      <span className="sep">/</span>
-                      <span className="c-red">월 {formatNumber(x.rent)}만</span>
-                      <span className="sep">/</span>
-                      <span className="c-amber">보 {formatNumber(x.deposit)}만</span>
+                      <span className="lp-premium">권리금 {formatNumber(x.premium)}만</span>
+                      <span className="lp-sep">·</span>
+                      <span className="lp-monthly">
+                        보 {formatNumber(x.deposit)} / 월 {formatNumber(x.rent)}
+                      </span>
                     </span>
                     <span className="listing-spec">
-                      {x.pcCount !== null ? `PC ${formatNumber(x.pcCount)}대` : 'PC 정보 없음'} ·{' '}
+                      {x.pcCount !== null ? `${formatNumber(x.pcCount)}대` : 'PC 정보 없음'} ·{' '}
                       {x.pyeong !== null ? `${formatNumber(x.pyeong)}평` : '평수 정보 없음'}
                       {x.floor ? ` · ${x.floor}` : ''}
                     </span>
@@ -191,11 +190,6 @@ export function MarketScreen({
             })}
           </div>
         )}
-
-        <p className="market-note">
-          ※ 매물 등록·찜·쪽지는 지금 브라우저(localStorage)에 저장돼요 · Supabase 연동 전 로컬 저장 · 게시된 매물은
-          프로토타입 예시를 포함합니다.
-        </p>
       </div>
 
       {formOpen ? (

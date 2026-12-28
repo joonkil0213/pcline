@@ -6,7 +6,6 @@ import { ChevronRightIcon, MailIcon, SendIcon } from './Icons';
 interface MessagesScreenProps {
   conversations: Conversation[];
   activeThreadId: string | null;
-  accountName: string | null;
   onSelectThread: (id: string | null) => void;
   onSendMessage: (threadId: string, text: string) => void;
   onGoMarket: () => void;
@@ -22,11 +21,10 @@ function timeLabel(iso: string): string {
   }
 }
 
-/** 쪽지 탭 — 1:1 대화 목록 + 스레드 보기 + 메시지 보내기 (localStorage) */
+/** 쪽지 탭 — 1:1 대화 목록 + 스레드 보기 + 메시지 보내기 */
 export function MessagesScreen({
   conversations,
   activeThreadId,
-  accountName,
   onSelectThread,
   onSendMessage,
   onGoMarket,
@@ -117,9 +115,7 @@ export function MessagesScreen({
               전송
             </button>
           </form>
-          <p className="market-note">
-            ※ 전화번호 노출 없이 쪽지로 문의해요 · 받은 쪽지는 이 브라우저(localStorage)에 저장돼요 (Supabase 연동 전)
-          </p>
+          <p className="market-note">전화번호 노출 없이 쪽지로 문의합니다.</p>
           {lastMe ? <span className="sr-only">내가 마지막으로 보냈어요</span> : null}
         </div>
       </div>
@@ -133,20 +129,19 @@ export function MessagesScreen({
           <p className="eyebrow">1:1 쪽지</p>
           <h1>쪽지</h1>
           <p className="page-sub">
-            대화 <strong>{formatNumber(sorted.length)}</strong>개 · 전화번호 노출 없이 쪽지로 문의하고, 이 브라우저에
-            저장돼요.
+            대화 <strong>{formatNumber(sorted.length)}</strong>개
           </p>
         </header>
 
         {sorted.length === 0 ? (
           <div className="empty-lock-card">
             <div className="empty-icon">
-              <MailIcon size={28} />
+              <MailIcon size={26} />
             </div>
             <h2>아직 주고받은 쪽지가 없어요</h2>
             <p>매매 탭에서 마음에 드는 매물을 골라 ‘1:1 쪽지 문의’를 눌러 보세요.</p>
             <div className="empty-actions">
-              <button type="button" className="btn btn-primary btn-lg" onClick={onGoMarket}>
+              <button type="button" className="btn btn-primary" onClick={onGoMarket}>
                 매매 매물 보러 가기
               </button>
             </div>
@@ -168,7 +163,9 @@ export function MessagesScreen({
                     <span className="thread-preview">
                       {last ? `${last.fromMe ? '나: ' : ''}${last.text}` : '아직 메시지가 없어요'}
                     </span>
-                    <span className="thread-peer">{c.peerName} · {formatNumber(c.messages.length)}개 쪽지</span>
+                    <span className="thread-peer">
+                      {c.peerName} · {formatNumber(c.messages.length)}개 쪽지
+                    </span>
                   </span>
                   <ChevronRightIcon size={16} className="thread-chev" />
                 </button>
@@ -176,11 +173,6 @@ export function MessagesScreen({
             })}
           </div>
         )}
-
-        <p className="market-note">
-          ※ 쪽지는 지금 브라우저(localStorage)에만 저장돼요 · Supabase 연동 시 판매자에게 실시간 알림이 나가요.
-          {accountName ? ` (${accountName}님으로 로그인 중)` : ''}
-        </p>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AccessRecord,
   AccessStatus,
+  AccountView,
   BoardPost,
   BoardPostDraft,
   ChangesData,
@@ -26,17 +27,15 @@ import type {
   TabKey,
   ToastMessage,
 } from './types';
-import { CHANGE_TYPE_LABEL, DEFAULT_POINTS, PLANS, REFERRAL_BONUS_DAYS } from './lib/constants';
+import { CHANGE_TYPE_LABEL, DEFAULT_POINTS, PLANS, REFERRAL_BONUS_POINTS } from './lib/constants';
 import { EMPTY_FILTER, filterStores, loadOutline, loadRegions, loadStores } from './lib/data';
 import {
-  DAY_MS,
   TRIAL_MS,
   activateDemoSubscriber,
   beginDemoTrial,
   canViewStores,
   clearToGuest,
   deriveStatus,
-  getBonusRemainingMs,
   getTrialRemainingMs,
   loadAccessRecord,
   resetAllLocalData,
@@ -101,6 +100,7 @@ export default function App() {
   const [favorites, setFavorites] = useState<FavoritesMap>(() => loadFavorites());
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
+  const [accountView, setAccountView] = useState<AccountView>('home');
   const [signupOpen, setSignupOpen] = useState(false);
   const [expiredOpen, setExpiredOpen] = useState(false);
   const [planNoticeId, setPlanNoticeId] = useState<PlanId | null>(null);
@@ -134,11 +134,7 @@ export default function App() {
   const kakaoState = useKakaoSdk(KAKAO_KEY);
 
   const status = useMemo(() => deriveStatus(access, nowMs), [access, nowMs]);
-  const bonusRemainingMs = getBonusRemainingMs(access, nowMs);
-  const bonusActive = status === 'trial_active' && bonusRemainingMs > 0;
-  const bonusDday = bonusRemainingMs > 0 ? Math.max(1, Math.ceil(bonusRemainingMs / DAY_MS)) : 0;
-  const remainingMs =
-    status === 'trial_active' ? Math.max(getTrialRemainingMs(access, nowMs), bonusRemainingMs) : 0;
+  const remainingMs = status === 'trial_active' ? Math.max(getTrialRemainingMs(access, nowMs), 0) : 0;
   const canView = canViewStores(status);
 
   const showToast = useCallback((text: string) => {
@@ -315,6 +311,27 @@ export default function App() {
     if (message) showToast(message);
   }, [showToast]);
 
+  // ── 포인트 적립 (추천인 보상 · 초대 테스트) ──────────────────────
+  const grantPoints = useCallback(
+    (amount: number, reason: string, toastText: string) => {
+      const nextPoints = points + amount;
+      const entry: PointLedgerEntry = {
+        id: `pt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        amount,
+        reason,
+        createdAt: new Date().toISOString(),
+        balanceAfter: nextPoints,
+      };
+      const nextLedger = [entry, ...pointLedger];
+      setPoints(nextPoints);
+      savePoints(nextPoints);
+      setPointLedger(nextLedger);
+      savePointLedger(nextLedger);
+      showToast(toastText);
+    },
+    [points, pointLedger, showToast],
+  );
+
   // ── 회원가입 / 무료 체험 ───────────────────────────────────────────
   const handleSignupSubmit = useCallback(
     (input: { email: string; name: string; referralCode?: string }) => {
@@ -324,30 +341,30 @@ export default function App() {
       setSignupOpen(false);
       setExpiredOpen(false);
       if (result.record.referredBy) {
-        showToast(`추천인 코드 확인! 친구와 나 모두 지도 ${REFERRAL_BONUS_DAYS}일 무료가 시작되었어요.`);
+        grantPoints(
+          REFERRAL_BONUS_POINTS,
+          `추천인 가입 보상 +${formatNumber(REFERRAL_BONUS_POINTS)}P`,
+          `추천인 코드 확인! ${formatNumber(REFERRAL_BONUS_POINTS)}포인트가 지급되었습니다.`,
+        );
       } else {
-        showToast('30분 무료 체험이 시작되었어요! 지금부터 모든 매장을 볼 수 있어요.');
+        showToast('30분 무료 체험이 시작되었습니다.');
       }
       return { ok: true as const };
     },
-    [access, commitAccess, showToast],
+    [access, commitAccess, grantPoints, showToast],
   );
-
-  const handleQuickDemo = useCallback(() => {
-    const result = signupWithTrial(access, { email: '', name: '체험회원', demo: true }, Date.now());
-    if (!result.ok) return { ok: false as const, error: result.error };
-    commitAccess(result.record);
-    setSignupOpen(false);
-    setExpiredOpen(false);
-    showToast('데모 회원가입 완료! 30분 무료 체험이 시작되었어요.');
-    return { ok: true as const };
-  }, [access, commitAccess, showToast]);
 
   // ── 탭 이동 / 모달 ────────────────────────────────────────────────
   const handleOpenPlans = useCallback((planId?: PlanId) => {
     setTab('account');
+    setAccountView('plan');
     setExpiredOpen(false);
     if (planId) setPlanNoticeId(planId);
+  }, []);
+
+  const handleTabChange = useCallback((next: TabKey) => {
+    if (next === 'account') setAccountView('home');
+    setTab(next);
   }, []);
 
   const handleOpenSignup = useCallback(() => {
@@ -453,7 +470,7 @@ export default function App() {
       const next = [listing, ...customListings];
       setCustomListings(next);
       saveCustomListings(next);
-      showToast('매물이 등록됐어요 (로컬 저장).');
+      showToast('매물이 등록되었습니다.');
     },
     [customListings, showToast],
   );
@@ -512,7 +529,7 @@ export default function App() {
       }
       setActiveThreadId(target.id);
       setTab('messages');
-      showToast('1:1 쪽지 문의를 시작했어요. 궁금한 점을 남겨 보세요.');
+      showToast('1:1 쪽지 문의를 시작했습니다.');
     },
     [conversations, showToast],
   );
@@ -541,7 +558,10 @@ export default function App() {
   const handleSelectThread = useCallback((id: string | null) => setActiveThreadId(id), []);
 
   const handleGoMarket = useCallback(() => setTab('market'), []);
-  const handleGoAccount = useCallback(() => setTab('account'), []);
+  const handleGoAccount = useCallback(() => {
+    setAccountView('home');
+    setTab('account');
+  }, []);
 
   // ── 구인구직 · 데모 포인트 ────────────────────────────────────────
   const handleChargePackage = useCallback(
@@ -550,7 +570,7 @@ export default function App() {
       const entry: PointLedgerEntry = {
         id: `pt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         amount: pkg.total,
-        reason: `데모 포인트 충전 (${formatNumber(pkg.price)}원 · 보너스 ${formatNumber(pkg.bonus)}P)`,
+        reason: `포인트 충전 (${formatNumber(pkg.price)}원 · 보너스 ${formatNumber(pkg.bonus)}P)`,
         createdAt: new Date().toISOString(),
         balanceAfter: nextPoints,
       };
@@ -560,7 +580,7 @@ export default function App() {
       setPointLedger(nextLedger);
       savePointLedger(nextLedger);
       showToast(
-        `${formatNumber(pkg.price)}원 데모 충전 완료! +${formatNumber(pkg.total)}P (보너스 ${formatNumber(pkg.bonus)}P 포함)`,
+        `${formatNumber(pkg.price)}원 충전 완료 · +${formatNumber(pkg.total)}P (보너스 ${formatNumber(pkg.bonus)}P 포함)`,
       );
     },
     [points, pointLedger, showToast],
@@ -569,7 +589,7 @@ export default function App() {
   const handleCreateJob = useCallback(
     (draft: JobPostDraft, cost: number) => {
       if (points < cost) {
-        showToast('포인트가 부족해요. 내정보 > 포인트 충전에서 데모 충전을 해 주세요.');
+        showToast('포인트가 부족합니다. 내정보 > 포인트 충전 · 내역에서 충전해 주세요.');
         return;
       }
       const now = new Date().toISOString();
@@ -644,7 +664,7 @@ export default function App() {
       const next = [post, ...customPosts];
       setCustomPosts(next);
       saveBoardPosts(next);
-      showToast('글이 등록됐어요 (로컬 저장).');
+      showToast('글이 등록되었습니다.');
     },
     [customPosts, showToast],
   );
@@ -703,7 +723,7 @@ export default function App() {
 
   // ── 데모 미리보기 컨트롤 ──────────────────────────────────────────
   const handleDemoGuest = useCallback(() => {
-    commitAccess(clearToGuest(access), '비회원 잠금 상태로 전환했어요. 시·도별 합계만 보여요.');
+    commitAccess(clearToGuest(access), '비회원 상태로 전환했습니다.');
     setSelectedStoreId(null);
     setSignupOpen(false);
     setExpiredOpen(false);
@@ -711,21 +731,21 @@ export default function App() {
   }, [access, commitAccess]);
 
   const handleDemoStartTrial = useCallback(() => {
-    commitAccess(beginDemoTrial(access, Date.now(), TRIAL_MS), '새 데모 계정으로 30분 무료 체험을 시작했어요 (실서비스는 1계정 1회).');
+    commitAccess(beginDemoTrial(access, Date.now(), TRIAL_MS), '30분 무료 체험을 시작했습니다.');
     setExpiredOpen(false);
     setSignupOpen(false);
     setPlanNoticeId(null);
   }, [access, commitAccess]);
 
   const handleDemoTenSeconds = useCallback(() => {
-    commitAccess(beginDemoTrial(access, Date.now(), 10_000), '체험 시간이 10초 남았어요. 곧 자동으로 만료돼요!');
+    commitAccess(beginDemoTrial(access, Date.now(), 10_000), '체험 시간이 10초 남았습니다.');
     setExpiredOpen(false);
     setSignupOpen(false);
     setPlanNoticeId(null);
   }, [access, commitAccess]);
 
   const handleDemoSubscriber = useCallback(() => {
-    commitAccess(activateDemoSubscriber(access, Date.now(), 'm12'), '구독자 모드로 전환했어요 (지도 12개월 데모).');
+    commitAccess(activateDemoSubscriber(access, Date.now(), 'm12'), '구독자 모드로 전환했습니다.');
     setExpiredOpen(false);
     setSignupOpen(false);
     setPlanNoticeId(null);
@@ -736,7 +756,7 @@ export default function App() {
       const plan = PLANS.find((p) => p.id === planId);
       commitAccess(
         activateDemoSubscriber(access, Date.now(), planId),
-        `${plan ? plan.label : '선택한 플랜'} 구독 상태를 데모로 미리보기 중이에요.`,
+        `${plan ? plan.label : '선택한 플랜'} 구독 상태로 전환했습니다.`,
       );
       setPlanNoticeId(null);
       setExpiredOpen(false);
@@ -772,7 +792,8 @@ export default function App() {
     setCustomJobs([]);
     setPoints(DEFAULT_POINTS);
     setPointLedger([]);
-    showToast('로컬 데이터를 모두 초기화했어요.');
+    setAccountView('home');
+    showToast('데이터를 초기화했습니다.');
   }, [showToast]);
 
   const handleSimulateReferral = useCallback(() => {
@@ -780,9 +801,13 @@ export default function App() {
       setSignupOpen(true);
       return;
     }
-    const next = simulateReferralInvite(access, Date.now());
-    commitAccess(next, `추천인 1명 초대 완료! 지도 +${REFERRAL_BONUS_DAYS}일이 연장되었어요.`);
-  }, [access, commitAccess]);
+    commitAccess(simulateReferralInvite(access));
+    grantPoints(
+      REFERRAL_BONUS_POINTS,
+      `친구 초대 보상 +${formatNumber(REFERRAL_BONUS_POINTS)}P`,
+      `친구 초대 완료! ${formatNumber(REFERRAL_BONUS_POINTS)}포인트가 지급되었습니다.`,
+    );
+  }, [access, commitAccess, grantPoints]);
 
   return (
     <div className="app-shell">
@@ -791,22 +816,18 @@ export default function App() {
           status={status}
           account={access.account}
           onBrand={() => setTab('map')}
-          onStatusClick={() => setTab('account')}
-          bonusActive={bonusActive}
-          bonusDday={bonusDday}
+          onStatusClick={() => {
+            setAccountView('home');
+            setTab('account');
+          }}
         />
         {status === 'trial_active' ? (
-          <TrialBar
-            remainingMs={remainingMs}
-            onOpenPlans={() => setTab('account')}
-            bonusActive={bonusActive}
-            bonusDday={bonusDday}
-          />
+          <TrialBar remainingMs={remainingMs} onOpenPlans={() => handleOpenPlans()} />
         ) : null}
       </div>
 
       <div className="app-body">
-        <SideNav tab={tab} onChange={setTab} badges={navBadges} regions={regions} />
+        <SideNav tab={tab} onChange={handleTabChange} badges={navBadges} regions={regions} />
         <main ref={mainRef} className={`main-content${tab === 'map' ? ' is-map' : ''}`}>
           {tab === 'map' ? (
             <MapTabScreen
@@ -884,7 +905,6 @@ export default function App() {
             <MessagesScreen
               conversations={conversations}
               activeThreadId={activeThreadId}
-              accountName={access.account?.name ?? null}
               onSelectThread={handleSelectThread}
               onSendMessage={handleSendMessage}
               onGoMarket={handleGoMarket}
@@ -893,6 +913,8 @@ export default function App() {
 
           {tab === 'account' ? (
             <AccountScreen
+              view={accountView}
+              onViewChange={setAccountView}
               status={status}
               access={access}
               remainingMs={remainingMs}
@@ -902,16 +924,12 @@ export default function App() {
               favorites={favorites}
               listings={allListings}
               listingFavorites={listingFavorites}
-              changesSummary={changesSummary}
               points={points}
               pointLedger={pointLedger}
               onChargePackage={handleChargePackage}
-              bonusDday={bonusDday}
-              bonusRemainingMs={bonusRemainingMs}
               onSimulateReferral={handleSimulateReferral}
               onOpenSignup={handleOpenSignup}
               onOpenPlans={() => handleOpenPlans()}
-              onOpenBoard={handleOpenChanges}
               onSelectStore={handleSelectStore}
               onRemoveFavorite={handleRemoveFavorite}
               onGoMap={() => {
@@ -933,7 +951,7 @@ export default function App() {
         </main>
       </div>
 
-      <BottomNav tab={tab} onChange={setTab} badges={navBadges} />
+      <BottomNav tab={tab} onChange={handleTabChange} badges={navBadges} />
 
       {selectedStore && canView ? (
         <StoreDetailSheet
@@ -963,7 +981,6 @@ export default function App() {
         <SignupModal
           onClose={() => setSignupOpen(false)}
           onSubmit={handleSignupSubmit}
-          onQuickDemo={handleQuickDemo}
           noticeNewCount={changesSummary?.counts.new ?? null}
           noticeLatestDate={changesSummary?.meta.latest_license_date ?? null}
         />
@@ -975,7 +992,7 @@ export default function App() {
         <PlanNoticeModal
           plan={planNotice}
           onClose={() => setPlanNoticeId(null)}
-          onDemoSubscribe={handleDemoSubscribeWithPlan}
+          onSelect={handleDemoSubscribeWithPlan}
         />
       ) : null}
 

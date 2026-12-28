@@ -130,7 +130,7 @@ export function ListingDetailSheet({
                 <PhoneIcon size={14} />
                 {formatPhone(phone)}
               </a>
-              <span>판매자가 전화·문자 문의를 허용한 매물이에요 (예시 번호).</span>
+              <span>판매자가 전화·문자 문의를 허용한 매물입니다.</span>
             </div>
           ) : (
             <p className="listing-contact-note">판매자가 쪽지 전용으로 설정한 매물이에요.</p>
@@ -139,14 +139,6 @@ export function ListingDetailSheet({
           {!hasCoords ? (
             <p className="listing-contact-note">이 매물은 좌표 정보가 없어 지도 핀으로 표시되지 않아요.</p>
           ) : null}
-
-          <footer className="detail-foot">
-            <span>매물 ID</span>
-            <code>{listing.id}</code>
-          </footer>
-          <p className="modal-fineprint">
-            ※ 직거래 매물 등록·쪽지는 지금 이 브라우저(localStorage)에만 저장돼요 · Supabase 연동 전 로컬 저장
-          </p>
         </div>
       </aside>
     </div>

@@ -306,7 +306,6 @@ export function MapScreen({
 
         {canView && fallbackMode ? (
           <div className={`preview-banner${kakaoState === 'error' ? ' is-warn' : ''}`} role="status">
-            <span className="preview-chip">PREVIEW</span>
             <span>{previewText}</span>
           </div>
         ) : null}

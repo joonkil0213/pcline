@@ -25,7 +25,6 @@ function seedAccess(overrides: Partial<AccessRecord> = {}): AccessRecord {
     referralCode: 'PCL-TEST',
     referredBy: null,
     referralCount: 0,
-    bonusMapUntil: null,
     ...overrides,
   };
   window.localStorage.setItem('pcline:access:v1', JSON.stringify(record));
@@ -76,17 +75,28 @@ describe('지도 화면 — 잠금(비회원) 상태', () => {
     expect(document.querySelector('.map-layer.is-blurred')).not.toBeNull();
   });
 
-  it('이용권 탭은 잠금 상태에서도 열리고 4개 요금제가 보인다', async () => {
+  it('내정보는 간단한 메뉴 목록으로 열리고, 이용권 · 결제에서 6개 요금제가 보인다', async () => {
     render(<App />);
     fireEvent.click(navButton(/^내정보/));
+    await waitFor(() => expect(document.body.textContent).toContain('미리보기 상태 전환'));
+    for (const row of ['이용권 · 결제', '포인트 충전 · 내역', '친구 초대 · 추천인', '관심 매장 · 찜한 매물']) {
+      expect(document.body.textContent).toContain(row);
+    }
+    expect(document.body.textContent).toContain('양쪽 5,000P');
+
+    fireEvent.click(screen.getByRole('button', { name: /이용권 · 결제/ }));
     await waitFor(() => expect(document.body.textContent).toContain('지도 이용권'));
-    for (const price of ['₩99,000', '₩267,000', '₩462,000', '₩780,000']) {
+    for (const price of ['₩13,900', '₩49,000', '₩99,000', '₩267,000', '₩462,000', '₩780,000']) {
       expect(document.body.textContent).toContain(price);
     }
+    expect(document.body.textContent).toContain('일 13,900원');
+    expect(document.body.textContent).toContain('일 7,000원');
+    expect(document.body.textContent).toContain('일 3,300원');
     expect(document.body.textContent).toContain('월 89,000원');
     expect(document.body.textContent).toContain('월 77,000원');
     expect(document.body.textContent).toContain('월 65,000원');
-    expect(document.body.textContent).toContain('데모 미리보기 컨트롤');
+    expect(document.body.textContent).toContain('단기 이용권');
+    expect(document.body.textContent).toContain('정기 이용권');
     // 잠금 상태에서는 매장 데이터를 여전히 요청하지 않는다
     const urls = vi.mocked(globalThis.fetch).mock.calls.map((c) => String(c[0]));
     expect(urls.some((u) => u.includes('pcbang_stores_compact.json'))).toBe(false);
@@ -183,8 +193,9 @@ describe('회원가입 → 무료 30분 체험 → 미리보기 지도 드릴다
     fireEvent.click(within(sheet).getByRole('button', { name: '닫기' }));
     await waitFor(() => expect(document.querySelector('.detail-sheet')).toBeNull());
 
-    // 관심매장 탭에 찜·메모 표시 → 찜 해제
+    // 내정보 > 관심 매장 · 찜한 매물에 찜·메모 표시 → 찜 해제
     fireEvent.click(navButton(/^내정보/));
+    fireEvent.click(screen.getByRole('button', { name: /관심 매장 · 찜한 매물/ }));
     await waitFor(() => expect(document.querySelector('.fav-card')).not.toBeNull());
     expect(text('.fav-card')).toContain('평택시');
     expect(text('.fav-card')).toContain('사장님 연락처 메모');
@@ -233,36 +244,41 @@ describe('회원가입 → 무료 30분 체험 → 미리보기 지도 드릴다
 });
 
 describe('이용권 탭 · 데모 컨트롤', () => {
-  it('데모 구독 잠금 해제 토글로 잠금 ↔ 구독자 미리보기를 전환한다', async () => {
+  it('미리보기 상태 전환으로 비회원 ↔ 구독자 미리보기를 전환한다', async () => {
     render(<App />);
     fireEvent.click(navButton(/^내정보/));
-    await waitFor(() => expect(document.body.textContent).toContain('지도 이용권'));
-    const sw = screen.getByRole('switch', { name: /데모 구독 잠금 해제/ }) as HTMLInputElement;
-    expect(sw.checked).toBe(false);
-    fireEvent.click(sw);
-    await waitFor(() => expect(sw.checked).toBe(true));
-    expect(text('.status-card')).toContain('구독 중');
-    fireEvent.click(sw);
-    await waitFor(() => expect(sw.checked).toBe(false));
-    expect(text('.status-card')).toContain('비회원');
+    await waitFor(() => expect(document.body.textContent).toContain('미리보기 상태 전환'));
+    expect(text('.acct-status')).toContain('비회원');
+
+    fireEvent.click(screen.getByRole('button', { name: '구독 중' }));
+    await waitFor(() => expect(text('.acct-status')).toContain('구독 중'));
+    fireEvent.click(screen.getByRole('button', { name: /이용권 · 결제/ }));
+    await waitFor(() => expect(text('.status-card')).toContain('구독 중'));
+
+    fireEvent.click(screen.getByRole('button', { name: '내정보로 돌아가기' }));
+    fireEvent.click(screen.getByRole('button', { name: '비회원' }));
+    await waitFor(() => expect(text('.acct-status')).toContain('비회원'));
+    fireEvent.click(screen.getByRole('button', { name: /이용권 · 결제/ }));
+    await waitFor(() => expect(text('.status-card')).toContain('비회원'));
   });
 
-  it('구독자 모드와 비회원 잠금을 전환하고 플랜 안내 모달에서 데모 구독할 수 있다', async () => {
+  it('구독자 모드와 비회원 잠금을 전환하고 플랜 안내 모달에서 구독 상태를 볼 수 있다', async () => {
     render(<App />);
     fireEvent.click(navButton(/^내정보/));
+    fireEvent.click(screen.getByRole('button', { name: /이용권 · 결제/ }));
     await waitFor(() => expect(document.body.textContent).toContain('지도 이용권'));
 
     // 플랜 구독하기 → 결제 연동 안내 모달
-    fireEvent.click(screen.getByRole('button', { name: '지도 12개월 구독하기' }));
+    fireEvent.click(screen.getByRole('button', { name: '12개월권 구독하기' }));
     const notice = await screen.findByRole('dialog');
     expect(notice.textContent).toContain('구독 결제 안내');
     expect(notice.textContent).toContain('결제 연동 준비 중');
     expect(notice.textContent).toContain('₩780,000');
 
-    // 데모로 이 플랜 구독 상태 미리보기
-    fireEvent.click(within(notice).getByRole('button', { name: /데모: 이 플랜으로 구독 상태 미리보기/ }));
+    // 이 플랜으로 구독 상태 보기
+    fireEvent.click(within(notice).getByRole('button', { name: /이 플랜으로 구독 상태 보기/ }));
     await waitFor(() => expect(text('.status-card')).toContain('구독 중'));
-    expect(text('.status-card')).toContain('지도 12개월');
+    expect(text('.status-card')).toContain('12개월권');
 
     // 지도 탭: 타이머 없이 열람, 상단 배지 '구독 중'
     fireEvent.click(navButton(/^지도$/));
@@ -272,17 +288,17 @@ describe('이용권 탭 · 데모 컨트롤', () => {
 
     // 비회원 잠금
     fireEvent.click(navButton(/^내정보/));
-    fireEvent.click(screen.getByRole('button', { name: /비회원 잠금/ }));
-    await waitFor(() => expect(text('.status-card')).toContain('비회원'));
+    fireEvent.click(screen.getByRole('button', { name: '비회원' }));
+    await waitFor(() => expect(text('.acct-status')).toContain('비회원'));
     fireEvent.click(navButton(/^지도$/));
     await waitFor(() => expect(document.querySelector('.locked-overlay')).not.toBeNull());
     expect(document.querySelector('.filter-panel')).toBeNull();
 
     // 체험 10초 남기기 → 카운트다운 바 등장
     fireEvent.click(navButton(/^내정보/));
-    fireEvent.click(screen.getByRole('button', { name: /체험 10초 남기기/ }));
-    await waitFor(() => expect(text('.status-card')).toContain('무료 체험 중'));
-    expect(text('.status-card')).toMatch(/00:(09|10)/);
+    fireEvent.click(screen.getByRole('button', { name: '10초 남기기' }));
+    await waitFor(() => expect(text('.acct-status')).toContain('무료 체험'));
+    expect(text('.acct-status')).toMatch(/00:(09|10)/);
     fireEvent.click(navButton(/^지도$/));
     await waitFor(() => expect(document.querySelector('.filter-summary')).not.toBeNull());
     expect(text('.trial-bar')).toMatch(/무료 체험 00:(09|10) 남음/);

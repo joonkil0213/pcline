@@ -38,27 +38,63 @@ export const CATEGORY_META: Record<Category, CategoryMeta> = {
   },
 };
 
-/** 확정 요금제 (pcline/README.md 와 동일) */
+/** 확정 요금제 (pcline/README.md 와 동일) — 단기(1일·7일) + 정기(1·3·6·12개월) */
 export const PLANS: Plan[] = [
   {
-    id: 'm1',
-    months: 1,
-    price: 99000,
-    monthly: 99000,
+    id: 'd1',
+    group: 'short',
+    duration: 1,
+    unit: '일',
+    price: 13900,
+    perPrice: 13900,
+    perUnit: '일',
     discountPct: 0,
-    label: '지도 1개월',
+    label: '1일권',
     badge: null,
     featured: false,
     saving: 0,
-    tagline: '가볍게 한 달만 시작',
+    tagline: '24시간 이용',
+  },
+  {
+    id: 'd7',
+    group: 'short',
+    duration: 7,
+    unit: '일',
+    price: 49000,
+    perPrice: 7000,
+    perUnit: '일',
+    discountPct: 50,
+    label: '7일권',
+    badge: '50% 할인',
+    featured: false,
+    saving: 48300,
+    tagline: '7일 동안 이용',
+  },
+  {
+    id: 'm1',
+    group: 'monthly',
+    duration: 1,
+    unit: '개월',
+    price: 99000,
+    perPrice: 3300,
+    perUnit: '일',
+    discountPct: 0,
+    label: '1개월권',
+    badge: null,
+    featured: false,
+    saving: 0,
+    tagline: '한 달 가볍게 시작',
   },
   {
     id: 'm3',
-    months: 3,
+    group: 'monthly',
+    duration: 3,
+    unit: '개월',
     price: 267000,
-    monthly: 89000,
+    perPrice: 89000,
+    perUnit: '월',
     discountPct: 10,
-    label: '지도 3개월',
+    label: '3개월권',
     badge: '10% 할인',
     featured: false,
     saving: 30000,
@@ -66,11 +102,14 @@ export const PLANS: Plan[] = [
   },
   {
     id: 'm6',
-    months: 6,
+    group: 'monthly',
+    duration: 6,
+    unit: '개월',
     price: 462000,
-    monthly: 77000,
+    perPrice: 77000,
+    perUnit: '월',
     discountPct: 22,
-    label: '지도 6개월',
+    label: '6개월권',
     badge: '22% 할인',
     featured: false,
     saving: 132000,
@@ -78,11 +117,14 @@ export const PLANS: Plan[] = [
   },
   {
     id: 'm12',
-    months: 12,
+    group: 'monthly',
+    duration: 12,
+    unit: '개월',
     price: 780000,
-    monthly: 65000,
+    perPrice: 65000,
+    perUnit: '월',
     discountPct: 34,
-    label: '지도 12개월',
+    label: '12개월권',
     badge: '34% 할인 · BEST',
     featured: true,
     saving: 408000,
@@ -116,8 +158,8 @@ export const JOB_HIGHLIGHT_EXTRA = 2000;
 /** 데모 포인트 기본 지급량 */
 export const DEFAULT_POINTS = 5000;
 
-/** 추천인 이벤트: 친구 초대 1명당 양쪽 모두 지도 +3일 무료 */
-export const REFERRAL_BONUS_DAYS = 3;
+/** 추천인 이벤트: 친구 초대 1명당 양쪽 모두 5,000P 지급 */
+export const REFERRAL_BONUS_POINTS = 5000;
 
 /** 포인트 충전 패키지 — 1,000P 단위로 올림한 보너스 (데모 충전, 실결제 연동 전 테스트) */
 export const POINT_PACKAGES: PointPackage[] = [
@@ -132,8 +174,8 @@ export const DEMO_CHARGE_POINTS = POINT_PACKAGES[0].total;
 
 /** 직거래 매매 구분 */
 export const LISTING_KIND_LABEL: Record<ListingKind, string> = {
-  general: '일반 PC방',
-  adult: '성인 PC방',
+  general: '일반PC',
+  adult: '성인PC',
   transfer: '양도',
 };
 

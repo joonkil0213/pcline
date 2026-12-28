@@ -91,7 +91,7 @@ export function FavoritesScreen({
             )}
           </div>
           {entries.length > 0 ? (
-            <p className="modal-fineprint">※ 찜한 개수는 이 브라우저에 저장된 내역이에요 · 매장명·메모는 잠금 해제 후 표시돼요</p>
+            <p className="modal-fineprint">※ 찜한 개수는 이 기기에 저장된 내역이에요 · 매장명·메모는 잠금 해제 후 표시됩니다</p>
           ) : null}
         </div>
       </>
@@ -117,7 +117,7 @@ export function FavoritesScreen({
           <p className="eyebrow">관심매장 · 찜 · 메모</p>
           <h1>관심매장</h1>
           <p className="page-sub">
-            찜한 매장 <strong>{formatNumber(entries.length)}</strong>곳 · 메모는 이 브라우저에 저장돼요
+            찜한 매장 <strong>{formatNumber(entries.length)}</strong>곳
           </p>
         </header>
       )}

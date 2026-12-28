@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import type { PlanId } from '../types';
 import { PLANS } from '../lib/constants';
-import { formatWon } from '../lib/format';
-import { ChevronRightIcon, ClockIcon, CrownIcon, XIcon } from './Icons';
+import { formatNumber, formatWon } from '../lib/format';
+import { ChevronRightIcon, XIcon } from './Icons';
 
 interface TrialExpiredModalProps {
   onClose: () => void;
@@ -27,9 +27,6 @@ export function TrialExpiredModal({ onClose, onOpenPlans }: TrialExpiredModalPro
           <XIcon size={20} />
         </button>
 
-        <div className="modal-badge amber">
-          <ClockIcon size={24} />
-        </div>
         <p className="eyebrow">무료 체험 종료</p>
         <h2 id="expired-title">30분 무료 체험이 종료되었어요</h2>
         <p className="modal-desc">
@@ -38,10 +35,17 @@ export function TrialExpiredModal({ onClose, onOpenPlans }: TrialExpiredModalPro
 
         <div className="expired-plans" role="group" aria-label="구독 요금제">
           {PLANS.map((plan) => (
-            <button key={plan.id} type="button" className={`expired-plan${plan.featured ? ' is-featured' : ''}`} onClick={() => onOpenPlans(plan.id)}>
+            <button
+              key={plan.id}
+              type="button"
+              className={`expired-plan${plan.featured ? ' is-featured' : ''}`}
+              onClick={() => onOpenPlans(plan.id)}
+            >
               <span className="ep-left">
                 <strong>{plan.label}</strong>
-                <small>{plan.badge ? plan.badge : `월 ${formatWon(plan.monthly).replace('₩', '')}`}</small>
+                <small>
+                  {plan.badge ? plan.badge : `${plan.unit} ${formatNumber(plan.perPrice)}원`}
+                </small>
               </span>
               <span className="ep-price">{formatWon(plan.price)}</span>
               <ChevronRightIcon size={16} />
@@ -51,7 +55,6 @@ export function TrialExpiredModal({ onClose, onOpenPlans }: TrialExpiredModalPro
 
         <div className="modal-actions">
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => onOpenPlans()}>
-            <CrownIcon size={18} />
             이용권 보기
           </button>
           <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>
@@ -59,7 +62,7 @@ export function TrialExpiredModal({ onClose, onOpenPlans }: TrialExpiredModalPro
           </button>
         </div>
 
-        <p className="modal-fineprint">무료 체험은 1계정당 1회 제공돼요 · 같은 계정으로는 다시 체험할 수 없어요</p>
+        <p className="modal-fineprint">무료 체험은 1계정당 1회 제공됩니다.</p>
       </div>
     </div>
   );

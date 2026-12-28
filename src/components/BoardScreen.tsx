@@ -12,16 +12,7 @@ import type {
 } from '../types';
 import { BOARD_CATEGORIES, CHANGE_TYPE_LABEL } from '../lib/constants';
 import { formatNumber } from '../lib/format';
-import {
-  AlertIcon,
-  ChatIcon,
-  LockIcon,
-  MegaphoneIcon,
-  PinIcon,
-  PlusIcon,
-  RefreshIcon,
-  XIcon,
-} from './Icons';
+import { AlertIcon, LockIcon, PinIcon, PlusIcon, RefreshIcon, XIcon } from './Icons';
 
 interface BoardScreenProps {
   status: AccessStatus;
@@ -88,12 +79,12 @@ export function BoardScreen({
       <div className="page-inner board-page">
         <div className="page-head-row">
           <header className="page-head">
-            <p className="eyebrow">커뮤니티 · 게시판</p>
-            <h1>피씨라인 게시판</h1>
-            <p className="page-sub">신규 허가·상호변경·폐업 변동 공지와 PC방 창업·양도 커뮤니티</p>
+            <p className="eyebrow">커뮤니티</p>
+            <h1>게시판</h1>
+            <p className="page-sub">변동 공지와 PC방 창업·양도 커뮤니티</p>
           </header>
           <button type="button" className="btn btn-primary" onClick={() => setWriteOpen(true)}>
-            <PlusIcon size={17} />
+            <PlusIcon size={16} />
             글쓰기
           </button>
         </div>
@@ -101,37 +92,31 @@ export function BoardScreen({
         {/* ── 공지사항: 모든 사용자에게 공개 (집계만 — 매장명·주소 없음) ── */}
         <section className="notice-board" aria-label="공지사항">
           <div className="notice-head">
-            <span className="notice-pin">📌 공지사항</span>
-            <span className="notice-public-badge">전체 공개</span>
+            <span className="notice-tag">공지</span>
+            <span className="notice-public">전체 공개</span>
           </div>
           <div className="notice-item">
-            <span className="notice-emoji" aria-hidden="true">
-              📢
-            </span>
             <div>
               <strong>
-                [데이터 업데이트] 최근 신규 인허가 PC방 {newCountText}곳 반영 완료 ({dataUpdatedAt} 기준)
+                [데이터 업데이트] 신규 인허가 PC방 {newCountText}곳 반영 ({dataUpdatedAt} 기준)
               </strong>
-              <p>전국 영업/정상 PC방 18,647곳 공공데이터를 새로 반영했어요.</p>
+              <p>전국 영업/정상 PC방 18,647곳 공공데이터를 새로 반영했습니다.</p>
             </div>
           </div>
           <div className="notice-item">
-            <span className="notice-emoji" aria-hidden="true">
-              🔔
-            </span>
             <div>
-              <strong>전국 PC방 신규 허가 · 상호변경 · 폐업 소식은 매일 업데이트됩니다.</strong>
-              <p>상세 내역과 지도 위치는 무료 30분 체험 또는 구독 회원 전용!</p>
+              <strong>신규 허가·상호변경·폐업은 매일 업데이트됩니다</strong>
+              <p>상세 내역과 지도 위치는 무료 30분 체험 또는 구독 회원에게 열려 있습니다.</p>
             </div>
           </div>
           <div className="notice-actions">
             {status === 'guest' ? (
-              <button type="button" className="btn btn-primary btn-lg" onClick={onOpenSignup}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={onOpenSignup}>
                 회원가입하고 30분 무료로 보기
               </button>
             ) : null}
             {status === 'trial_expired' ? (
-              <button type="button" className="btn btn-primary btn-lg" onClick={onOpenPlans}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={onOpenPlans}>
                 이용권 보기
               </button>
             ) : null}
@@ -147,7 +132,7 @@ export function BoardScreen({
         <section className="changes-panel" aria-label="변동 공지">
           <div className="changes-head">
             <div>
-              <p className="eyebrow">구독자 전용 · 매장별 상세</p>
+              <p className="eyebrow">구독자 전용</p>
               <h2>변동 공지</h2>
             </div>
             {canView ? (
@@ -164,23 +149,16 @@ export function BoardScreen({
 
           {!canView ? (
             <div className="changes-locked">
-              <div className="changes-locked-icon">
-                <LockIcon size={22} />
-              </div>
               <p className="changes-locked-text">
-                🔒 구독자 전용 변동 공지 · 최근 신규 인허가 {newCountText}건 / 상호변경 {renamedCountText}건 / 폐업{' '}
-                {closedCountText}건 — 구독 또는 30분 무료 체험 시 전체 확인 가능
+                구독 회원 전용 · 신규 {newCountText} / 상호변경 {renamedCountText} / 폐업 {closedCountText}
               </p>
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary btn-sm"
                 onClick={status === 'trial_expired' ? onOpenPlans : onOpenSignup}
               >
-                {status === 'trial_expired' ? '이용권 보기' : '회원가입하고 30분 무료로 보기'}
+                {status === 'trial_expired' ? '이용권 보기' : '30분 무료 체험'}
               </button>
-              <p className="changes-locked-note">
-                ※ 잠금 상태에서는 매장명·주소·지도 위치가 표시되지 않아요. 개별 매장 정보는 회원 전용입니다.
-              </p>
             </div>
           ) : (
             <>
@@ -227,7 +205,7 @@ export function BoardScreen({
                   </div>
 
                   {visibleChanges.length === 0 ? (
-                    <p className="changes-empty">해당하는 변동 공지가 없어요. 다음 데이터 갱신 때 자동으로 반영돼요.</p>
+                    <p className="changes-empty">해당하는 변동 공지가 없어요. 다음 데이터 갱신 때 자동으로 반영됩니다.</p>
                   ) : (
                     <div className="change-list">
                       {visibleChanges.map((item) => {
@@ -252,7 +230,7 @@ export function BoardScreen({
                               <span className="change-date">{item.license_date ?? item.changed_date ?? ''}</span>
                               {hasCoords ? (
                                 <span className="change-map">
-                                  <PinIcon size={12} /> 지도
+                                  <PinIcon size={11} /> 지도
                                 </span>
                               ) : (
                                 <span className="change-nomap">좌표 없음</span>
@@ -263,7 +241,6 @@ export function BoardScreen({
                       })}
                     </div>
                   )}
-                  {changes.meta.note ? <p className="changes-note">{changes.meta.note}</p> : null}
                 </>
               ) : null}
             </>
@@ -280,7 +257,7 @@ export function BoardScreen({
             <span className="account-section-count">{formatNumber(visiblePosts.length)}건</span>
           </div>
 
-          <div className="chip-row" role="group" aria-label="게시판 카테고리 필터">
+          <div className="chip-row board-chips" role="group" aria-label="게시판 카테고리 필터">
             <button
               type="button"
               className={`chip${postCat === 'all' ? ' is-active' : ''}`}
@@ -308,6 +285,7 @@ export function BoardScreen({
             <div className="post-list">
               {visiblePosts.map((p) => (
                 <button key={p.id} type="button" className="post-card" onClick={() => setSelectedPostId(p.id)}>
+                  <span className={`post-cat-badge${p.isAd ? ' is-ad' : ''}`}>{p.category}</span>
                   <span className="post-main">
                     <span className="post-title">{p.title}</span>
                     <span className="post-meta">
@@ -316,27 +294,16 @@ export function BoardScreen({
                       <span>{p.time}</span>
                       <span>·</span>
                       <span>조회 {formatNumber(p.views)}</span>
-                      <span className={`post-cat-badge${p.isAd ? ' is-ad' : ''}`}>{p.category}</span>
                     </span>
-                  </span>
-                  <span className={`post-icon${p.isAd ? ' is-ad' : ''}`} aria-hidden="true">
-                    {p.isAd ? <MegaphoneIcon size={19} /> : <ChatIcon size={19} />}
                   </span>
                 </button>
               ))}
             </div>
           )}
         </section>
-
-        <p className="market-note">
-          ※ 게시판 글·광고 슬롯은 지금 브라우저(localStorage)에 저장돼요 · Supabase 연동 전 로컬 저장. 광고 배너 슬롯은
-          창업 컨설팅·인테리어·장비 업체를 연결하는 수익원이에요.
-        </p>
       </div>
 
-      {selectedPost ? (
-        <PostDetailSheet post={selectedPost} onClose={() => setSelectedPostId(null)} />
-      ) : null}
+      {selectedPost ? <PostDetailSheet post={selectedPost} onClose={() => setSelectedPostId(null)} /> : null}
 
       {writeOpen ? (
         <PostFormModal
@@ -389,7 +356,6 @@ function PostDetailSheet({ post, onClose }: { post: BoardPost; onClose: () => vo
           <button type="button" className="btn btn-secondary btn-block" onClick={onClose}>
             목록으로
           </button>
-          <p className="modal-fineprint">※ 게시판 글은 지금 이 브라우저(localStorage)에만 저장돼요 · Supabase 연동 전 로컬 저장</p>
         </div>
       </aside>
     </div>
@@ -448,7 +414,6 @@ function PostFormModal({
         </button>
         <p className="eyebrow">커뮤니티 글쓰기</p>
         <h2 id="post-form-title">+ 글쓰기</h2>
-        <p className="modal-desc">지금은 Supabase 연동 전이라 이 브라우저(localStorage)에만 저장돼요.</p>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="field-row two">
@@ -519,7 +484,6 @@ function PostFormModal({
             등록하기
           </button>
         </form>
-        <p className="modal-fineprint">※ Supabase 연동 전 로컬 저장 · 작성한 글은 이 브라우저에만 보여요.</p>
       </div>
     </div>
   );

@@ -233,7 +233,7 @@ export function StoreDetailSheet({ store, isFavorite, memo, onToggleFavorite, on
               maxLength={500}
               placeholder="예: 사장님 연락처, 권리금·월세 메모, 방문 일정…"
             />
-            <p className="memo-hint">이 브라우저에 자동 저장돼요 · Supabase 연동 시 계정에 동기화</p>
+            <p className="memo-hint">입력하면 자동으로 저장됩니다.</p>
           </section>
 
           <footer className="detail-foot">

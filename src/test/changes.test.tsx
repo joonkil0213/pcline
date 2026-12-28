@@ -21,7 +21,6 @@ function seedAccess(overrides: Partial<AccessRecord> = {}): AccessRecord {
     referralCode: 'PCL-TEST',
     referredBy: null,
     referralCount: 0,
-    bonusMapUntil: null,
     ...overrides,
   };
   window.localStorage.setItem('pcline:access:v1', JSON.stringify(record));
@@ -53,16 +52,16 @@ describe('변동 공지 — 구독자 전용 접근 제어', () => {
     fireEvent.click(navButton(/^게시판/));
 
     // 공지사항(전체 공개) — 집계 + 2026-12-27 기준 (공공데이터 로드 후)
-    await screen.findByText(/최근 신규 인허가 PC방 50곳 반영 완료 \(2026-12-27 기준\)/);
+    await screen.findByText(/신규 인허가 PC방 50곳 반영 \(2026-12-27 기준\)/);
 
     await waitFor(() =>
       expect(document.body.textContent ?? '').toMatch(
-        /구독자 전용 변동 공지 · 최근 신규 인허가 50건 \/ 상호변경 0건 \/ 폐업 0건/,
+        /구독 회원 전용 · 신규 50 \/ 상호변경 0 \/ 폐업 0/,
       ),
     );
-    expect(document.body.textContent).toContain('[데이터 업데이트] 최근 신규 인허가 PC방 50곳 반영 완료 (2026-12-27 기준)');
-    expect(document.body.textContent).toContain('전국 PC방 신규 허가 · 상호변경 · 폐업 소식은 매일 업데이트됩니다.');
-    expect(document.body.textContent).toContain('상세 내역과 지도 위치는 무료 30분 체험 또는 구독 회원 전용!');
+    expect(document.body.textContent).toContain('[데이터 업데이트] 신규 인허가 PC방 50곳 반영 (2026-12-27 기준)');
+    expect(document.body.textContent).toContain('신규 허가·상호변경·폐업은 매일 업데이트됩니다');
+    expect(document.body.textContent).toContain('상세 내역과 지도 위치는 무료 30분 체험 또는 구독 회원에게 열려 있습니다.');
 
     // 개별 매장명·주소는 절대 노출되지 않는다
     for (const name of ['리나PC', '뉴블랙PC카페 고덕시청점', '바다PC방']) {
@@ -79,7 +78,7 @@ describe('변동 공지 — 구독자 전용 접근 제어', () => {
     // 회원가입 모달에도 같은 공지 하이라이트가 보인다
     fireEvent.click(screen.getAllByRole('button', { name: '회원가입하고 30분 무료로 보기' })[0]);
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toContain('📢 신규 인허가 50곳 · 상호변경 자동 업데이트!');
+    expect(dialog.textContent).toContain('신규 인허가 50곳 · 상호변경 자동 업데이트');
     expect(dialog.textContent).toContain('지금 가입하시면 30분 동안 전국 18,647곳 지도와 변동 공지를 무료로 보실 수 있어요.');
     for (const name of ['리나PC', '뉴블랙PC카페 고덕시청점', '바다PC방']) {
       expect(dialog.textContent ?? '').not.toContain(name);
@@ -97,7 +96,7 @@ describe('변동 공지 — 구독자 전용 접근 제어', () => {
 
     await waitFor(() =>
       expect(document.body.textContent ?? '').toMatch(
-        /구독자 전용 변동 공지 · 최근 신규 인허가 50건 \/ 상호변경 0건 \/ 폐업 0건/,
+        /구독 회원 전용 · 신규 50 \/ 상호변경 0 \/ 폐업 0/,
       ),
     );
     expect(document.body.textContent ?? '').not.toContain('리나PC');

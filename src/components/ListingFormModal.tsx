@@ -97,7 +97,6 @@ export function ListingFormModal({ regions, onClose, onSubmit }: ListingFormModa
 
         <p className="eyebrow">직거래 매물 등록</p>
         <h2 id="listing-form-title">+ 매물 등록</h2>
-        <p className="modal-desc">지금은 Supabase 연동 전이라 이 브라우저(localStorage)에만 저장돼요.</p>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="field">
@@ -269,8 +268,6 @@ export function ListingFormModal({ regions, onClose, onSubmit }: ListingFormModa
             매물 등록하기
           </button>
         </form>
-
-        <p className="modal-fineprint">※ Supabase 연동 전 로컬 저장 · 등록한 매물은 이 브라우저에만 보여요.</p>
       </div>
     </div>
   );
