@@ -13,6 +13,7 @@ import type {
 import { BOARD_CATEGORIES, CHANGE_TYPE_LABEL } from '../lib/constants';
 import { formatNumber } from '../lib/format';
 import { AlertIcon, LockIcon, PinIcon, PlusIcon, RefreshIcon, XIcon } from './Icons';
+import { AdBannerSlot } from './AdBannerSlot';
 
 interface BoardScreenProps {
   status: AccessStatus;
@@ -127,6 +128,8 @@ export function BoardScreen({
             ) : null}
           </div>
         </section>
+
+        <AdBannerSlot variant="bottom" />
 
         {/* ── 변동 공지: 잠금 상태에서는 집계만, 열람 권한이 있으면 전체 피드 ── */}
         <section className="changes-panel" aria-label="변동 공지">

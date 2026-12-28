@@ -421,3 +421,20 @@ export interface PointPackage {
   total: number;
   badge: string | null;
 }
+
+// ───────────────────────── 배너 광고 문의 ─────────────────────────
+
+/** 희망 배너 위치 — 상단 / 하단 / 상단+하단 */
+export type AdSlotKind = 'top' | 'bottom' | 'both';
+
+export interface AdInquiry {
+  id: string;
+  company: string;
+  /** 전화번호 또는 이메일 */
+  contact: string;
+  slot: AdSlotKind;
+  message: string;
+  createdAt: string;
+}
+
+export type AdInquiryDraft = Omit<AdInquiry, 'id' | 'createdAt'>;

@@ -4,6 +4,7 @@ import { JOB_HIGHLIGHT_EXTRA, POINT_PACKAGES } from '../lib/constants';
 import { formatNumber, normalizeSearch } from '../lib/format';
 import { formatPay, jobPostCost } from '../lib/jobs';
 import { AlertIcon, ClockIcon, MailIcon, PinIcon, PlusIcon, SearchIcon, XIcon } from './Icons';
+import { AdBannerSlot } from './AdBannerSlot';
 
 interface JobsScreenProps {
   jobs: JobPost[];
@@ -108,6 +109,8 @@ export function JobsScreen({
             ))}
           </div>
         </div>
+
+        <AdBannerSlot variant="bottom" />
 
         {visible.length === 0 ? (
           <div className="empty-lock-card market-empty">

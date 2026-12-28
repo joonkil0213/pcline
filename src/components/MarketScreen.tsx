@@ -4,6 +4,7 @@ import { LISTING_KIND_LABEL } from '../lib/constants';
 import { formatNumber, normalizeSearch } from '../lib/format';
 import { HeartIcon, PlusIcon, SearchIcon, XIcon } from './Icons';
 import { ListingFormModal } from './ListingFormModal';
+import { AdBannerSlot } from './AdBannerSlot';
 
 interface MarketScreenProps {
   listings: Listing[];
@@ -121,6 +122,8 @@ export function MarketScreen({
             ))}
           </div>
         </div>
+
+        <AdBannerSlot variant="top" />
 
         {visible.length === 0 ? (
           <div className="empty-lock-card market-empty">

@@ -5390,3 +5390,224 @@ svg {
   white-space: nowrap;
   border: 0;
 }
+
+/* ───────────────────────── 배너 광고 슬롯 · 광고 문의 ───────────────────────── */
+
+.ad-banner-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.ad-banner-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.ad-banner-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.ad-banner-copy strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.ad-banner-copy span {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ad-banner-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: 26px;
+  padding: 0 5px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--brand-hover);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ad-banner-cta:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+}
+
+@media (max-width: 560px) {
+  .ad-banner-slot {
+    gap: 8px;
+    padding: 8px 8px 8px 10px;
+  }
+
+  .ad-banner-copy {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .ad-banner-copy strong {
+    max-width: 100%;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+}
+
+/* 광고 문의 모달 */
+
+.ad-inquiry-card {
+  max-width: 480px;
+}
+
+.ad-inquiry-card h2 {
+  margin-bottom: 12px;
+}
+
+.ad-price-table {
+  width: 100%;
+  margin: 0 0 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.ad-price-table th,
+.ad-price-table td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ad-price-table tr:last-child th,
+.ad-price-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.ad-price-table th {
+  width: 46%;
+  padding-right: 10px;
+  font-weight: 400;
+}
+
+.ad-price-table th strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.ad-price-table th small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ad-price-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.ad-price-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ad-price-now {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ad-price-was {
+  flex-basis: 100%;
+  font-size: 10.5px;
+  color: var(--faint);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+
+.ad-inquiry-form .field {
+  margin-bottom: 11px;
+}
+
+.ad-inquiry-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0 2px;
+  text-align: center;
+}
+
+.ad-done-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.ad-done-text {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink);
+  word-break: keep-all;
+}
