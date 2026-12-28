@@ -3,7 +3,8 @@
 export type AccessStatus = 'guest' | 'trial_active' | 'trial_expired' | 'subscribed';
 
 export type Category = 'general' | 'small' | 'adult_suspect';
-export type CategoryFilter = 'all' | Category;
+/** 'adult_est' = 소형 + 성인 의심 통합 필터 (10,014곳) */
+export type CategoryFilter = 'all' | Category | 'adult_est';
 
 export type TabKey = 'map' | 'market' | 'jobs' | 'board' | 'messages' | 'account';
 

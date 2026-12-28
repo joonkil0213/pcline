@@ -1,4 +1,4 @@
-import type { BoardCategory, Category, ChangeType, ListingKind, Plan, PointPackage } from '../types';
+import type { BoardCategory, Category, CategoryFilter, ChangeType, ListingKind, Plan, PointPackage } from '../types';
 
 export const APP_NAME = '피씨라인';
 export const APP_NAME_EN = 'PC LINE';
@@ -17,14 +17,14 @@ export interface CategoryMeta {
 export const CATEGORY_META: Record<Category, CategoryMeta> = {
   general: {
     label: '일반',
-    description: '총 게임기수 20석 이상인 일반 PC방',
+    description: '총 게임기수 30석 초과인 일반 PC방',
     color: '#059669',
     soft: '#ECFDF5',
     text: '#047857',
   },
   small: {
     label: '소형',
-    description: '총 게임기수 20석 미만 소형 매장',
+    description: '총 게임기수 30석 이하(30대 이하) 소형 매장',
     color: '#0284C7',
     soft: '#E0F2FE',
     text: '#0369A1',
@@ -36,6 +36,20 @@ export const CATEGORY_META: Record<Category, CategoryMeta> = {
     soft: '#FEF3C7',
     text: '#B45309',
   },
+};
+
+/** 지도·목록 분류 필터 칩 메타 — 'adult_est' 는 소형 + 성인 의심 통합 (10,014곳) */
+export const FILTER_CATEGORY_META: Record<Exclude<CategoryFilter, 'all'>, CategoryMeta> = {
+  general: CATEGORY_META.general,
+  adult_est: {
+    label: '성인 추정',
+    description: '소형 + 성인 의심 통합',
+    color: '#C2410C',
+    soft: '#FFF7ED',
+    text: '#9A3412',
+  },
+  small: CATEGORY_META.small,
+  adult_suspect: CATEGORY_META.adult_suspect,
 };
 
 /** 확정 요금제 (pcline/README.md 와 동일) — 단기(1일·7일) + 정기(1·3·6·12개월) */

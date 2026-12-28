@@ -1,4 +1,6 @@
 import type {
+  Category,
+  CategoryFilter,
   CompactStoresFile,
   FilterState,
   OutlineData,
@@ -101,6 +103,13 @@ export function isFilterActive(filter: FilterState): boolean {
   );
 }
 
+/** 'adult_est' 는 소형 + 성인 의심 통합 필터 (10,014곳) — 기존 분류 값은 그대로 보존 */
+export function matchesCategoryFilter(storeCategory: Category, filter: CategoryFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'adult_est') return storeCategory === 'small' || storeCategory === 'adult_suspect';
+  return storeCategory === filter;
+}
+
 export function filterStores(stores: Store[], filter: FilterState): Store[] {
   if (!isFilterActive(filter)) return stores;
   const { sido, sgg, category, noCoords } = filter;
@@ -109,7 +118,7 @@ export function filterStores(stores: Store[], filter: FilterState): Store[] {
   return stores.filter((s) => {
     if (sido && s.sido !== sido) return false;
     if (sgg && s.sggCode !== sgg) return false;
-    if (category !== 'all' && s.category !== category) return false;
+    if (!matchesCategoryFilter(s.category, category)) return false;
     if (noCoords && s.lat !== null && s.lng !== null) return false;
     if (q) {
       const haystack = normalizeSearch(`${s.name} ${s.addressRoad ?? ''} ${s.addressJibun ?? ''}`);

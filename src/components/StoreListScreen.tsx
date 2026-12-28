@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FilterState, RegionsData, Store } from '../types';
-import { CATEGORY_META } from '../lib/constants';
+import { CATEGORY_META, FILTER_CATEGORY_META } from '../lib/constants';
 import { countWithCoords, findSgg, findSido } from '../lib/data';
 import { formatNumber, formatPhone } from '../lib/format';
 import { formatKm, type ActiveRoute } from '../lib/routeSort';
@@ -66,7 +66,7 @@ export function StoreListScreen({
   if (viewportMode) parts.push('현재 지도 범위');
   if (sido) parts.push(sido.short);
   if (sgg) parts.push(sgg.name);
-  if (filter.category !== 'all') parts.push(CATEGORY_META[filter.category].label);
+  if (filter.category !== 'all') parts.push(FILTER_CATEGORY_META[filter.category].label);
   if (filter.query.trim()) parts.push(`‘${filter.query.trim()}’ 검색`);
   if (filter.noCoords) parts.push('좌표 없음만');
   const contextLabel = parts.join(' · ') || '전체';

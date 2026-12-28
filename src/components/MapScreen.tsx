@@ -10,7 +10,7 @@ import type {
   MapSpotlight,
 } from '../types';
 import type { KakaoSdkState } from '../hooks/useKakaoSdk';
-import { CATEGORY_META } from '../lib/constants';
+import { CATEGORY_META, FILTER_CATEGORY_META } from '../lib/constants';
 import { formatNumber, normalizeSearch } from '../lib/format';
 import { EMPTY_FILTER, countWithCoords, findSido, isFilterActive } from '../lib/data';
 import { formatKm, type ActiveRoute } from '../lib/routeSort';
@@ -56,7 +56,7 @@ interface MapScreenProps {
   onBoundsChange?: (viewport: MapViewport) => void;
 }
 
-const CATEGORY_TABS: CategoryFilter[] = ['all', 'general', 'small', 'adult_suspect'];
+const CATEGORY_TABS: CategoryFilter[] = ['all', 'general', 'adult_est', 'small', 'adult_suspect'];
 
 function rankStore(s: Store, q: string): number {
   const name = normalizeSearch(s.name);
@@ -101,6 +101,13 @@ export function MapScreen({
   const [searchFocused, setSearchFocused] = useState(false);
 
   const selectedSido = useMemo(() => findSido(regions, filter.sido), [regions, filter.sido]);
+  const adultEstTotal = regions
+    ? regions.meta.categories.small + regions.meta.categories.adult_suspect
+    : null;
+  const adultEstTitle =
+    adultEstTotal !== null
+      ? `소형 + 성인 의심 통합 (${formatNumber(adultEstTotal)}곳)`
+      : '소형 + 성인 의심 통합';
   const active = isFilterActive(filter);
   const trimmedQuery = filter.query.trim();
 
@@ -254,18 +261,23 @@ export function MapScreen({
           </div>
 
           <div className="chip-row" role="group" aria-label="매장 분류 필터">
-            {CATEGORY_TABS.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className={`chip${filter.category === cat ? ' is-active' : ''}${cat !== 'all' ? ` cat-${cat}` : ''}`}
-                onClick={() => update({ category: cat })}
-                aria-pressed={filter.category === cat}
-              >
-                {cat !== 'all' ? <span className="cat-dot" style={{ background: CATEGORY_META[cat].color }} /> : null}
-                {cat === 'all' ? '전체' : CATEGORY_META[cat].label}
-              </button>
-            ))}
+            {CATEGORY_TABS.map((cat) => {
+              const meta = cat === 'all' ? null : FILTER_CATEGORY_META[cat];
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`chip${filter.category === cat ? ' is-active' : ''}${cat !== 'all' ? ` cat-${cat}` : ''}`}
+                  onClick={() => update({ category: cat })}
+                  aria-pressed={filter.category === cat}
+                  title={cat === 'adult_est' ? adultEstTitle : undefined}
+                  aria-label={cat === 'adult_est' ? `${meta?.label}: ${adultEstTitle}` : undefined}
+                >
+                  {meta ? <span className="cat-dot" style={{ background: meta.color }} /> : null}
+                  {cat === 'all' ? '전체' : meta?.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="filter-summary" aria-live="polite">

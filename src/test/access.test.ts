@@ -177,7 +177,7 @@ describe('전국 데이터 자산', () => {
     const sejong = regions.sidos.find((s) => s.name === '세종특별자치시');
     expect(sejong?.sggs.length).toBe(1);
     expect(sejong?.sggs[0].name).toBe('세종특별자치시');
-    expect(regions.meta.categories).toEqual({ general: 8633, small: 9824, adult_suspect: 190 });
+    expect(regions.meta.categories).toEqual({ general: 8454, small: 10003, adult_suspect: 190 });
   });
 
   it('컴팩트 매장 데이터: 18,647행 보존 · 좌표 18,069행 · 필터/검색 동작', async () => {
@@ -203,7 +203,11 @@ describe('전국 데이터 자산', () => {
     expect(pyeongtaek.length).toBe(585);
     expect(countWithCoords(pyeongtaek)).toBe(553);
     expect(filterStores(stores, { ...EMPTY_FILTER, category: 'adult_suspect' }).length).toBe(190);
-    expect(filterStores(stores, { ...EMPTY_FILTER, category: 'small' }).length).toBe(9824);
+    expect(filterStores(stores, { ...EMPTY_FILTER, category: 'small' }).length).toBe(10003);
+    const adultEst = filterStores(stores, { ...EMPTY_FILTER, category: 'adult_est' });
+    expect(adultEst.length).toBe(10193);
+    expect(adultEst.every((s) => s.category === 'small' || s.category === 'adult_suspect')).toBe(true);
+    expect(adultEst.some((s) => s.category === 'general')).toBe(false);
     expect(filterStores(stores, { ...EMPTY_FILTER, query: '제우스 pc방 대학로점' }).length).toBe(1);
     expect(filterStores(stores, { ...EMPTY_FILTER, query: '제우스pc방대학로점' }).length).toBe(1);
     expect(filterStores(stores, { ...EMPTY_FILTER, query: '강남' }).length).toBe(127);
@@ -213,7 +217,7 @@ describe('전국 데이터 자산', () => {
       category: 'general',
       query: '',
     });
-    expect(combined.length).toBe(231);
+    expect(combined.length).toBe(228);
     expect(filterStores(stores, { ...EMPTY_FILTER, query: '존재하지않는매장명xyz' }).length).toBe(0);
   });
 });

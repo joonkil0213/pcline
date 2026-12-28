@@ -911,6 +911,11 @@ svg {
   border-color: var(--blue);
 }
 
+.chip.cat-adult_est.is-active {
+  background: #c2410c;
+  border-color: #c2410c;
+}
+
 .chip.cat-adult_suspect.is-active {
   background: var(--amber);
   border-color: var(--amber);
