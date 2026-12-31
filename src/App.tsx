@@ -74,6 +74,10 @@ import {
 } from './lib/market';
 import { formatNumber } from './lib/format';
 import { useKakaoSdk } from './hooks/useKakaoSdk';
+import { useContentProtection } from './hooks/useContentProtection';
+import { buildWatermarkText, PRINT_NOTICE_DESC, PRINT_NOTICE_TITLE } from './lib/protection';
+import { WatermarkOverlay } from './components/WatermarkOverlay';
+import { AppFooter } from './components/AppFooter';
 import { Header, TrialBar } from './components/Header';
 import { BottomNav, SideNav } from './components/AppNav';
 import { MapTabScreen } from './components/MapTabScreen';
@@ -110,6 +114,19 @@ export default function App() {
   const [expiredOpen, setExpiredOpen] = useState(false);
   const [planNoticeId, setPlanNoticeId] = useState<PlanId | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // ── 캡처 · 유출 방지 ─────────────────────────────────────────────
+  // 전역 차단(복사 · 우클릭 · 드래그 · 단축키 · 인쇄) + 탭 이탈 블러 가림
+  const captureShielded = useContentProtection();
+  const [watermarkNow, setWatermarkNow] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setWatermarkNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const watermarkText = useMemo(
+    () => buildWatermarkText(access.account, new Date(watermarkNow)),
+    [access.account, watermarkNow],
+  );
 
   // ── 직거래 매매 · 게시판 · 쪽지 (localStorage) ─────────────────────
   const [customListings, setCustomListings] = useState<Listing[]>(() => loadCustomListings());
@@ -850,7 +867,8 @@ export default function App() {
   }, [access, commitAccess, grantPoints]);
 
   return (
-    <div className="app-shell">
+    <>
+    <div className={`app-shell${captureShielded ? ' is-capture-shielded' : ''}`}>
       <div className="top-shell">
         <Header
           status={status}
@@ -870,6 +888,7 @@ export default function App() {
 
       <div className="app-body">
         <SideNav tab={tab} onChange={handleTabChange} badges={navBadges} regions={regions} />
+        <div className="app-main-wrap">
         <main ref={mainRef} className={`main-content${tab === 'map' ? ' is-map' : ''}`}>
           {tab === 'map' ? (
             <MapTabScreen
@@ -993,7 +1012,11 @@ export default function App() {
             />
           ) : null}
         </main>
+        <WatermarkOverlay text={watermarkText} />
+        </div>
       </div>
+
+      <AppFooter />
 
       <BottomNav tab={tab} onChange={handleTabChange} badges={navBadges} />
 
@@ -1003,6 +1026,7 @@ export default function App() {
           store={selectedStore}
           isFavorite={Boolean(favorites[selectedStore.id])}
           memo={favorites[selectedStore.id]?.memo ?? ''}
+          watermarkText={watermarkText}
           onToggleFavorite={handleToggleFavorite}
           onMemoChange={handleMemoChange}
           onClose={handleCloseDetail}
@@ -1014,6 +1038,7 @@ export default function App() {
           key={selectedListing.id}
           listing={selectedListing}
           isFavorite={listingFavorites.includes(selectedListing.id)}
+          watermarkText={watermarkText}
           onToggleFavorite={handleToggleListingFavorite}
           onShowOnMap={handleShowListingOnMap}
           onInquire={handleInquire}
@@ -1042,11 +1067,26 @@ export default function App() {
         />
       ) : null}
 
+      {captureShielded ? (
+        <div className="capture-shield" role="status" aria-live="polite">
+          <div className="capture-shield-card">
+            <strong>화면 보호 중</strong>
+            <span>유료 데이터 화면을 잠시 가렸어요. 돌아오면 바로 표시됩니다.</span>
+          </div>
+        </div>
+      ) : null}
+
       {toast ? (
         <div key={toast.id} className="toast" role="status">
           {toast.text}
         </div>
       ) : null}
     </div>
+    {/* 인쇄 · PDF 저장 시 앱 화면 대신 안내문만 표시 (@media print) */}
+    <div className="print-notice" role="note">
+      <strong>{PRINT_NOTICE_TITLE}</strong>
+      <span>{PRINT_NOTICE_DESC}</span>
+    </div>
+    </>
   );
 }

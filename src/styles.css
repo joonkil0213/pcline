@@ -6353,3 +6353,190 @@ button.route-row-title:hover strong {
 .fb-route-dot {
   pointer-events: none;
 }
+
+/* ───────────────────────── 캡처 · 무단 유출 방지 ───────────────────────── */
+
+/* 하단 사업자 정보 footer (토스페이먼츠 PG 심사 필수 표기) */
+.app-footer {
+  flex: none;
+  padding: 5px 12px 6px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.app-footer-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 5px;
+}
+
+.app-footer-line span[aria-hidden='true'] {
+  color: var(--faint);
+}
+
+/* 유료 데이터 영역(본문)을 감싸는 상대 위치 래퍼 — 워터마크 오버레이의 기준 */
+.app-main-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+/* 동적 반투명 워터마크 — 클릭 · 스크롤 · 지도 조작을 전혀 막지 않는다 */
+.watermark-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  opacity: 0.075;
+}
+
+.watermark-grid {
+  position: absolute;
+  left: -50%;
+  top: -50%;
+  width: 200%;
+  height: 200%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: space-around;
+  justify-content: space-around;
+  gap: 34px 22px;
+  transform: rotate(-25deg);
+}
+
+.watermark-text {
+  flex: none;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+/* 상세 드로어 / 바텀 시트 내부 워터마크는 시트 위에 겹친다 */
+.detail-sheet > .watermark-overlay {
+  z-index: 6;
+  border-radius: inherit;
+}
+
+/* 복사 · 길게 누르기(콜아웃) · 드래그 차단 — 입력창은 예외 */
+.main-content,
+.sheet-root,
+.capture-shield,
+.app-footer {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.main-content input,
+.main-content textarea,
+.main-content [contenteditable='true'],
+.sheet-root input,
+.sheet-root textarea,
+.sheet-root [contenteditable='true'],
+.modal-root input,
+.modal-root textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* 탭 이탈 · 창 포커스 이탈 시 유료 화면 블러 가림 (CSS 필터만 — 지도 · 스크롤 상태는 그대로) */
+.app-shell.is-capture-shielded .app-main-wrap,
+.app-shell.is-capture-shielded .detail-sheet {
+  filter: blur(16px);
+}
+
+.capture-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(247, 248, 250, 0.4);
+  pointer-events: none;
+}
+
+.capture-shield-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(25, 31, 40, 0.12);
+  color: var(--text2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.capture-shield-card strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* 인쇄 · PDF 저장 차단 — 화면에서는 숨기고, 인쇄에서만 안내문을 표시 */
+.print-notice {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  #root > .app-shell {
+    display: none !important;
+  }
+
+  .print-notice {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 60vh;
+    padding: 32px;
+    color: #191f28;
+    font-family: var(--font-sans);
+    text-align: center;
+  }
+
+  .print-notice strong {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .print-notice span {
+    color: #4e5968;
+    font-size: 12.5px;
+  }
+}

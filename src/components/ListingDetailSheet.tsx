@@ -3,10 +3,13 @@ import type { Listing } from '../types';
 import { LISTING_KIND_LABEL } from '../lib/constants';
 import { formatNumber, formatPhone } from '../lib/format';
 import { HeartIcon, MailIcon, MapIcon, PhoneIcon, XIcon } from './Icons';
+import { WatermarkOverlay } from './WatermarkOverlay';
 
 interface ListingDetailSheetProps {
   listing: Listing;
   isFavorite: boolean;
+  /** 동적 워터마크 문구 (회원 식별자 · 날짜시각 / 비회원 PCLINE) */
+  watermarkText: string;
   onToggleFavorite: (id: string) => void;
   onShowOnMap: (listing: Listing) => void;
   onInquire: (listing: Listing) => void;
@@ -17,6 +20,7 @@ interface ListingDetailSheetProps {
 export function ListingDetailSheet({
   listing,
   isFavorite,
+  watermarkText,
   onToggleFavorite,
   onShowOnMap,
   onInquire,
@@ -38,6 +42,7 @@ export function ListingDetailSheet({
       <button type="button" className="sheet-backdrop" aria-label="매물 상세 닫기" onClick={onClose} />
 
       <aside className="detail-sheet listing-sheet">
+        <WatermarkOverlay text={watermarkText} tileCount={48} />
         <div className="sheet-handle" aria-hidden="true" />
 
         <header className="detail-head">

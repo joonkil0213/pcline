@@ -272,7 +272,8 @@ python3 scripts/build_korea_outline.py   # 외곽선(선택)
 ## 8. 검증 · 테스트
 
 - `npm run build` → TypeScript 오류 0, Vite 빌드 성공 (`dist/assets/index-*.js` 약 263KB / gzip 82KB, CSS 약 44KB / gzip 9KB).
-- `npm test` → **41개 테스트 통과** (`access` · `app` · `kakao` · `features` · `changes` · `referral` · `auth` · `ad-inquiry`):
+- `npm test` → **64개 테스트 통과** (`access` · `app` · `kakao` · `features` · `changes` · `referral` · `auth` · `ad-inquiry` · `map-list` · `route` · `protection`):
+  - `src/test/protection.test.tsx` — 워터마크 문구(비회원 `PCLINE · 무단 복제 금지` / 회원 `마스킹 식별자 · 계정 ID · 날짜시각`), 지도·목록·신규 인허가·매매·매장/매물 상세 시트 워터마크, contextmenu·copy·cut·dragstart 차단과 input·textarea 예외, PrintScreen·F12·Ctrl/Cmd+P·S·Shift+S·Shift+I 차단, visibilitychange·window.blur 블러 가림과 복귀 해제, 인쇄 안내문(`print-notice`), 사업자 정보 footer.
   - `src/test/auth.test.tsx` — `pcline:accounts:v1` salted 해시 저장(평문 비밀번호 미저장), 오답·미가입 이메일 거절, 정답 로그인 시 체험·구독 상태·추천인 코드 복원, 회원가입 → 로그아웃(비회원 헤더 `로그인`/`회원가입`) → 오답 오류 → 정답 로그인 화면 흐름.
   - `src/test/access.test.ts` — 확정 요금제 값, 카운트다운/전화번호 포맷, 상태 머신 전이(guest→trial_active→trial_expired→subscribed), 1계정 1회, 10초 남기기, localStorage `trial_started_at`/`trial_expires_at` 왕복, 데이터 자산 개수·필터·검색(18,647 / 18,069 / 230 시군구 / 경기 4,877 / 평택시 585·좌표 553 등).
   - `src/test/app.test.tsx` — 잠금 화면 배지 16개·매장명 비노출·매장 JSON 미요청, 회원가입 검증→30분 카운트다운→미리보기 지도 드릴다운(경기 4,877 → 평택시 585 → 핀 553)→상세→찜·메모, 검색 상세 링크, 새로고침 시 타이머 유지, 플랜 모달·데모 컨트롤·구독 잠금 해제 토글, 00:00 자동 재잠금·만료 모달, 만료 기록 새로고침.
@@ -319,3 +320,24 @@ python3 scripts/build_korea_outline.py   # 외곽선(선택)
   포인트 저장 `pcline:points:v1`(기본 5,000P) · 내역 `pcline:point-ledger:v1`. 충전 패키지는 `POINT_PACKAGES`(10,000원→11,000P / 30,000원→34,000P / 50,000원→58,000P / 100,000원→120,000P, 보너스 1,000P 단위).
 - **추천인 이벤트**: `REFERRAL_BONUS_DAYS = 3`. `AccessRecord`에 `referralCode`(PCL-XXXX 결정적) · `referredBy`(1회) · `referralCount` · `bonusMapUntil`을 저장하며, 추천인 코드로 가입하거나 내정보에서 초대 시뮬레이션을 누르면 지도 +3일이 적용됩니다. 실서비스에서는 가입 RPC/트리거로 1회 검증이 필요합니다.
 
+---
+
+## 12. 🛡️ 캡처 · 무단 유출 방지 + 하단 사업자 정보 (2026-12-31)
+
+### 캡처 · 유출 방지 (`src/lib/protection.ts` · `src/hooks/useContentProtection.ts` · `src/components/WatermarkOverlay.tsx`)
+- **동적 반투명 워터마크 오버레이** (`pointer-events: none`, opacity 0.075, 사선 `-25deg` 반복 패턴):
+  - 지도 · 목록 · 신규 인허가 · 매매(본문 전체) + 매장 상세 드로어 + 매물 상세 시트 위에 깔린다. 클릭 · 스크롤 · 지도 조작을 전혀 방해하지 않는다.
+  - 로그인/체험/구독 회원: `마스킹 식별자 · 계정 ID · YYYY-MM-DD HH:mm` (예: `gu***@ex***.com · user-abc123 · 2026-12-31 14:45`) — 피씨라인은 전화번호를 수집하지 않아 마스킹 이메일을 식별자로 쓰며, 전화번호가 있으면 `010-****-6024` 형태로 마스킹한다. 문구는 30초마다 갱신.
+  - 비회원: `PCLINE · 무단 복제 금지`.
+- **복사 · 우클릭 · 드래그 · 인쇄 차단**: 유료 데이터 영역 `user-select: none` + `contextmenu` · `copy` · `cut` · `dragstart` 차단. 검색창 · 글쓰기 · 로그인 입력창 · 매장 메모(`input` · `textarea` · `contenteditable`)는 정상 입력/복사 가능. `@media print` 에서는 앱 화면(`.app-shell`)을 숨기고 “인쇄 및 PDF 저장이 제한된 서비스입니다.” 안내문만 표시.
+- **단축키 차단**: `PrintScreen`(클립보드 비우기 시도 포함) · `F12` · `Ctrl/Cmd+P` · `Ctrl/Cmd+S`(Shift 포함) · `Ctrl/Cmd+Shift+I/J/C` · `Ctrl/Cmd+U`.
+- **화면 이탈 가림**: `visibilitychange`(hidden) · `window.blur` 때 유료 화면을 CSS 블러로 가리고 “화면 보호 중” 안내를 띄운다. 다시 보이거나 포커스 복귀 · 터치/클릭 시 즉시 해제(지도 인스턴스·스크롤·입력 상태는 그대로).
+- ⚠️ **한계 — 웹에서는 OS 레벨 스크린샷을 100% 원천 차단할 수 없습니다.** 외부 카메라 촬영, OS 캡처 도구, 일부 모바일 기기 화면 캡처는 웹 브라우저 권한 밖입니다. 워터마크 · 복사 차단 · 이탈 블러는 유출 억제와 추적을 위한 실전 방어이며, **추후 Android/iOS 네이티브 앱(Capacitor WebView) 전환 시 Android `FLAG_SECURE`(WindowManager.LayoutParams.FLAG_SECURE) · iOS 화면 캡처 감지(`isSecure` / `UIScreen.capturedDidChangeNotification`)를 적용해야 완전 차단**됩니다.
+- 정적 JSON 한계(§9)와 함께: 번들·네트워크 레벨 데이터 자체는 공개 자산이므로 완전한 보호는 서버 API + RLS 로 옮겨야 합니다.
+
+### 하단 사업자 정보 footer (`src/components/AppFooter.tsx`)
+- 토스페이먼츠(PG) 카드사 심사용 필수 표기 — 모든 탭 하단에 작은 회색 텍스트로 표시.
+  - 상호 `피씨라인` · 대표자 `박규태` · 사업자등록번호 `560-09-03220` · 통신판매업 신고번호 `신고 진행 중`(발급 후 교체)
+  - 사업장 소재지 `경기도 의정부시 범골로82번길 52, 203호(의정부동)` · 고객문의 `010-3333-6024`
+
+---

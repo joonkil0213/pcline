@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Store } from '../types';
 import { CATEGORY_META } from '../lib/constants';
 import { areaToPyeong, formatDate, formatNumber, formatPhone } from '../lib/format';
+import { WatermarkOverlay } from './WatermarkOverlay';
 import {
   CheckIcon,
   CopyIcon,
@@ -18,13 +19,23 @@ interface StoreDetailSheetProps {
   store: Store;
   isFavorite: boolean;
   memo: string;
+  /** 동적 워터마크 문구 (회원 식별자 · 날짜시각 / 비회원 PCLINE) */
+  watermarkText: string;
   onToggleFavorite: (id: string) => void;
   onMemoChange: (id: string, memo: string) => void;
   onClose: () => void;
 }
 
 /** 매장 상세 드로어(데스크톱) / 바텀 시트(모바일) */
-export function StoreDetailSheet({ store, isFavorite, memo, onToggleFavorite, onMemoChange, onClose }: StoreDetailSheetProps) {
+export function StoreDetailSheet({
+  store,
+  isFavorite,
+  memo,
+  watermarkText,
+  onToggleFavorite,
+  onMemoChange,
+  onClose,
+}: StoreDetailSheetProps) {
   const [memoText, setMemoText] = useState(memo);
   const [savedVisible, setSavedVisible] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -102,6 +113,7 @@ export function StoreDetailSheet({ store, isFavorite, memo, onToggleFavorite, on
       <button type="button" className="sheet-backdrop" aria-label="매장 상세 닫기" onClick={onClose} />
 
       <aside className="detail-sheet">
+        <WatermarkOverlay text={watermarkText} tileCount={48} />
         <div className="sheet-handle" aria-hidden="true" />
 
         <header className="detail-head">
