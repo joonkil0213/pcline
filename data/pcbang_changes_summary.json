@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "version": 1,
+    "generated_at": "2026-12-28 15:03:18",
+    "mode": "seed",
+    "note": "초기 시드: 최근 인허가(영업/정상) PC방 50곳을 신규 인허가로 반영. 다음 데이터 갱신부터 이전/새 스냅샷 비교(--old/--new)로 상호변경·폐업 변동이 자동 추가됩니다.",
+    "latest_license_date": "2026-12-24",
+    "latest_change_date": "2026-12-24",
+    "window": "2026-12-18 ~ 2026-12-24"
+  },
+  "counts": {
+    "new": 50,
+    "renamed": 0,
+    "closed": 0
+  },
+  "total": 50
+}
